@@ -1,0 +1,558 @@
+# Manual do usuário — Aplicação financeira PJ e pessoal
+
+> **Primeira versão.** Este manual descreve o sistema como implementado na
+> change `mvp-financeiro-pj-pessoal` (regras de negócio v1.6). Os nomes de
+> telas e botões citados são os da aplicação.
+
+---
+
+## 1. Visão geral
+
+O sistema reúne três módulos, que funcionam em sequência:
+
+| Módulo | Para que serve |
+|---|---|
+| **Apontamentos** | Registrar as horas trabalhadas e acompanhar se foram lançadas e aprovadas no site externo. |
+| **Finanças PJ** | Controlar o dinheiro da empresa: faturamento, despesas, caixinhas (reservas) e transferências. |
+| **Finanças pessoais** | Planilha anual com as despesas e receitas pessoais. |
+
+### 1.1 O ciclo do mês
+
+```
+Horas do mês → Fechamento → Nota fiscal → Pagamento do cliente
+→ Despesas e caixinhas da PJ → Transferência para o pessoal → Planilha pessoal
+```
+
+As horas de um mês viram dinheiro no mês seguinte. Exemplo:
+
+| Quando | O que acontece |
+|---|---|
+| Março | Você registra os apontamentos e confere no site externo. |
+| Início de abril | Você fecha o mês de março nos Apontamentos. |
+| Até 5 de abril | A nota fiscal é emitida pelo contador e registrada no sistema. |
+| 15 de abril | Pagamento previsto do cliente. Você confirma o recebimento. |
+| Depois do recebimento | Você paga despesas, guarda em caixinhas e transfere para o pessoal. |
+
+### 1.2 Começando a usar
+
+- O sistema **não tem saldos iniciais**. A conta principal da PJ, as
+  caixinhas e o saldo acumulado pessoal começam em **zero**.
+- No primeiro mês você só registra apontamentos. O dinheiro começa a
+  circular quando o primeiro faturamento é recebido.
+- Enquanto não houver dinheiro na PJ, as despesas da PJ ficam pendentes
+  (e aparecem como vencidas, se passar a data). Isso é esperado.
+
+---
+
+## 2. Acesso ao sistema
+
+O sistema funciona na rede local. Abra o navegador e acesse o endereço
+informado por quem instalou (por exemplo, `http://servidor:3000`).
+
+### 2.1 Primeiro acesso
+
+1. Na primeira vez, o sistema mostra a tela de **configuração inicial**.
+2. Informe nome, usuário e senha (mínimo de 8 caracteres).
+3. Esse primeiro usuário é o **administrador**.
+4. Depois disso, a configuração inicial some e não pode ser usada de novo.
+
+### 2.2 Entrar e sair
+
+- Entre com usuário e senha. Não existe cadastro público.
+- A sessão termina sozinha:
+  - após **8 horas sem uso**; ou
+  - após **7 dias**, mesmo usando o sistema todo dia.
+- Depois de **5 senhas erradas em 15 minutos**, o usuário fica bloqueado
+  por 15 minutos.
+
+### 2.3 Trocar a senha
+
+1. No cabeçalho, clique no ícone de chave (**Trocar senha**).
+2. Informe a senha atual, a nova senha e a confirmação.
+3. Ao trocar a senha, as outras sessões abertas desse usuário são
+   encerradas.
+
+### 2.4 Esqueci a senha
+
+Não há recuperação por e-mail. Peça ao administrador para redefinir a sua
+senha.
+
+### 2.5 Administração de usuários (só administrador)
+
+O sistema aceita até **4 usuários**. No menu, o administrador vê
+**Usuários** e **Configurações**. Em **Usuários** ele pode:
+
+- criar usuários (nome, usuário, senha inicial e módulos permitidos);
+- ativar ou desativar contas (ao desativar, as sessões da conta são
+  encerradas);
+- redefinir senhas;
+- liberar ou bloquear cada módulo para cada usuário.
+
+Regras de permissão:
+
+- O administrador vê todos os módulos.
+- Quem tem acesso a um módulo pode fazer tudo dentro dele.
+- Módulos sem permissão não aparecem no menu nem no dashboard.
+
+> A planilha de **Finanças pessoais é uma só e compartilhada**: todos que
+> têm acesso ao módulo veem e editam os mesmos dados.
+
+---
+
+## 3. Interface
+
+- **Dashboard:** tela inicial com um cartão para cada módulo liberado.
+- **Menu lateral:** os mesmos módulos; pode ser recolhido.
+- **Cabeçalho:** mostra o usuário conectado, o botão do tema, a troca de
+  senha (ícone de chave) e **Sair**. O botão ☰ abre ou recolhe o menu.
+- **Tema claro ou escuro:** o padrão é claro; troque pelo ícone de sol/lua
+  no cabeçalho. A escolha fica salva no navegador (em outro computador,
+  você escolhe de novo).
+- **Celular:** o layout se adapta. A planilha pessoal mostra **um mês por
+  vez**, porque os 12 meses não cabem na tela.
+
+---
+
+## 4. Configurações
+
+Só o administrador acessa a tela **Configurações**.
+
+| Configuração | O que faz |
+|---|---|
+| **Valor da hora** | Valor usado no fechamento dos apontamentos. O valor que vale é o que estiver configurado **no momento do fechamento**. Mudar depois não altera faturamentos já fechados. |
+| **Dia padrão de vencimento pessoal** | Usado para despesas pessoais que não têm dia de vencimento próprio. |
+
+> Atenção: se você mudar o valor da hora com o mês aberto, o mês inteiro
+> será calculado com o novo valor no fechamento.
+
+---
+
+## 5. Apontamentos
+
+### 5.1 Cadastrar um apontamento
+
+1. Abra **Apontamentos** e escolha o mês com as setas ‹ ›.
+2. No quadro **Novo apontamento**, informe a **data**, o **início** e o
+   **fim** (formato `08:00`) e a **descrição**, e clique em **Adicionar**.
+3. A duração é calculada sozinha (ex.: `4h30`).
+4. O apontamento começa com status `Pendente`.
+5. Para corrigir, use **Editar** na linha; para apagar, **Excluir**.
+
+O sistema recusa:
+
+- horário que se sobrepõe a outro apontamento do mesmo dia;
+- hora final igual ou anterior à inicial;
+- data futura;
+- apontamento em mês já fechado.
+
+**Trabalho que passa da meia-noite:** registre **dois apontamentos**, um
+em cada data. O primeiro termina em `24:00`.
+
+Exemplo: das 22:00 às 01:30 → `22:00–24:00` no dia 1 e `00:00–01:30` no
+dia 2.
+
+### 5.2 Status
+
+| Status | Quando usar |
+|---|---|
+| `Pendente` | Ainda não foi lançado no site externo. |
+| `Lançado` | Já foi lançado no site, aguardando conferência. |
+| `OK` | Conferido e aprovado no site. **Só `OK` entra no faturamento.** |
+| `Com Erro` | Houve problema no lançamento ou na conferência. Informe o motivo. |
+
+- Você confere o site externo e muda o status manualmente: escolha o
+  status na linha (e o motivo, se for `Com Erro`) e clique em **OK**.
+- Enquanto o mês estiver aberto, `Com Erro` pode voltar para `Pendente`,
+  `Lançado` ou `OK`.
+
+### 5.3 Fechar o mês
+
+O fechamento gera o faturamento do mês. É uma ação sua; o sistema não
+fecha sozinho.
+
+**Antes de fechar**, todo apontamento do mês precisa estar `OK` ou
+`Com Erro`. Se houver algum `Pendente` ou `Lançado`, o fechamento é
+recusado.
+
+Passo a passo:
+
+1. Abra **Apontamentos** e escolha o mês.
+2. No quadro **Fechamento**, confira o total de horas `OK`, o valor da hora
+   e o valor do faturamento (arredondado uma vez, com 2 casas). O quadro
+   também lista o que impede o fechamento (pendentes, mês anterior aberto,
+   valor da hora não definido).
+3. Clique em **Fechar mês** e confirme na mensagem que mostra o valor.
+5. O faturamento aparece em **Finanças PJ** como `Aguardando pagamento`.
+
+Depois do fechamento:
+
+- O mês fica **somente leitura**: não dá para criar, editar ou excluir
+  apontamentos nem mudar status.
+- Apontamentos `Com Erro` ficam **fora do faturamento para sempre**. Não
+  existe passar horas para o mês seguinte.
+- Todos os apontamentos continuam guardados como histórico.
+- Cada mês tem **um único faturamento**.
+- Os meses são fechados **em ordem**: só dá para fechar março depois de
+  fechar fevereiro (meses sem nenhum apontamento não contam).
+
+### 5.4 Cancelar um fechamento
+
+Se você fechou o mês por engano:
+
+- É possível **cancelar o fechamento enquanto a nota fiscal não tiver sido
+  registrada**.
+- Só dá para cancelar o **último mês fechado**. Se fevereiro e março estão
+  fechados, cancele março antes de cancelar fevereiro.
+- Use o botão **Cancelar fechamento** no quadro de fechamento do mês.
+- Ao cancelar, o faturamento é desfeito e o mês volta a ficar aberto.
+- Depois de registrar a nota, o fechamento **não pode mais ser
+  cancelado**.
+
+---
+
+## 6. Finanças PJ
+
+### 6.1 Painel
+
+Ao abrir **Finanças PJ**, o menu lateral mostra as telas do módulo:
+Painel, Faturamentos, Despesas do mês, Despesas recorrentes, Receitas e
+transferências, Caixinhas, Extrato e Categorias.
+
+O **Painel** mostra:
+
+1. saldo disponível na conta principal;
+2. total guardado nas caixinhas (e o saldo de cada uma);
+3. receitas do mês (o que **entrou** no saldo principal no mês);
+4. despesas pendentes e despesas pagas do mês;
+5. faturamentos a receber (com previsão e atraso);
+6. despesas vencidas ou que vencem nos próximos 5 dias.
+
+> **Regra geral:** nenhum saldo da PJ pode ficar negativo, nem o principal
+> nem as caixinhas. Qualquer operação que deixaria um saldo negativo é
+> recusada.
+
+### 6.2 Faturamento, nota fiscal e recebimento
+
+Depois do fechamento dos apontamentos, o faturamento segue estas etapas:
+
+| Etapa | O que você faz | Status |
+|---|---|---|
+| 1. Faturamento criado | Nada; ele vem do fechamento. | `Aguardando pagamento` |
+| 2. Nota fiscal | Em **Faturamentos**, informe o **número** e a **data de emissão** e clique em **Registrar** (até o dia 5 do mês seguinte). O valor é o do faturamento e não muda. | `Aguardando pagamento` |
+| 3. Recebimento | Quando o dinheiro cair, informe a **data real** na coluna Recebimento e clique em **Confirmar**. | `Recebido` |
+
+- O dinheiro **só entra no saldo principal quando você confirma o
+  recebimento**.
+- Se passar do dia 15 sem confirmação, o faturamento aparece como
+  **atrasado**.
+- Na primeira versão, o recebimento é sempre **integral**: o valor
+  recebido é igual ao valor do faturamento, em um único pagamento.
+  Recebimento parcial não existe nesta versão.
+
+### 6.3 Outras receitas
+
+A receita normal da PJ é só o faturamento dos apontamentos. Use **Outras
+receitas** apenas em casos raros (por exemplo, juros ou reembolso).
+
+1. Abra **Receitas e transferências**, quadro **Outra receita (uso raro)**.
+2. Informe descrição, categoria, valor, data do recebimento e, se quiser,
+   uma observação.
+3. Clique em **Lançar**: o valor entra no saldo principal e no extrato.
+
+### 6.4 Despesas
+
+Existem dois tipos:
+
+| Tipo | Como funciona |
+|---|---|
+| **Recorrente** | Cadastrada em **Despesas recorrentes**: descrição, categoria, valor, dia de vencimento, periodicidade (mensal ou anual), data de início, data de término opcional e situação ativa/inativa. |
+| **Avulsa** | Uma despesa única, criada em **Despesas do mês** (quadro **Nova despesa avulsa**). |
+
+**Gerar as despesas recorrentes do mês**
+
+- Em **Despesas do mês**, as despesas recorrentes são geradas quando você
+  abre o mês (até o mês atual), ou pelo botão **Gerar despesas do mês**
+  (útil para adiantar um mês futuro).
+- Gerar de novo o mesmo mês **não duplica** nada.
+- Cada despesa gerada começa como `Pendente`.
+- Editar uma recorrência só muda os meses **ainda não gerados**.
+- Inativar uma recorrência não mexe nas despesas já geradas (se não for
+  pagar, cancele-as).
+- Vencimento no dia 31 (ou 29/30) em mês mais curto: vale o **último dia do
+  mês**.
+- Despesa **anual** vence no mês da data de início.
+
+**Status da despesa**
+
+| Status | Significado |
+|---|---|
+| `Pendente` | Aguardando pagamento. |
+| `Pago` | Paga; a data do pagamento é registrada. |
+| `Cancelado` | Não será paga. |
+
+**Pagar uma despesa**
+
+1. Em **Despesas do mês**, informe a data do pagamento na linha da despesa
+   e clique em **Pagar**.
+2. O valor sai do **saldo principal**. Se o saldo não for suficiente, o
+   pagamento é recusado.
+3. Despesa pendente pode ser editada (**Editar**); uma ocorrência
+   recorrente pode ser **cancelada** (e reativada); uma avulsa pode ser
+   **excluída**.
+
+Observações:
+
+- Despesas vencidas ou perto do vencimento aparecem destacadas.
+- Uma despesa não pode ser paga duas vezes.
+- Despesas pendentes não travam nada; ficam pendentes até serem pagas ou
+  canceladas.
+- Impostos (como o DAS) e honorários do contador são lançados como
+  **despesas comuns**.
+- A despesa pertence ao mês do seu vencimento.
+
+### 6.5 Caixinhas (reservas)
+
+Exemplos: FGTS, Décimo Terceiro, Reserva de Emergência.
+
+- Cada caixinha tem nome, descrição, saldo e histórico.
+- Não há regras automáticas: você decide quando e quanto guardar ou
+  retirar.
+- O saldo de uma caixinha não pode ficar negativo.
+- Uma caixinha **com saldo** não pode ser excluída nem inativada. Retire o
+  dinheiro antes.
+- Uma caixinha que já teve movimentações não pode ser excluída (para não
+  perder o histórico): inative-a.
+
+### 6.6 Transferências
+
+| De | Para | Observação |
+|---|---|---|
+| Principal | Caixinha | Guardar dinheiro. |
+| Caixinha | Principal | Por exemplo, para pagar uma despesa. |
+| Principal | Pessoal | Entra automaticamente na linha **Salário** da planilha pessoal. |
+| Caixinha | Pessoal | Também entra na linha **Salário**. |
+
+- Faça as transferências em **Receitas e transferências**, quadro
+  **Transferir**: escolha a conta de origem (o saldo aparece ao lado), o
+  destino (**Pessoal (linha Salário)**, o principal ou uma caixinha), o
+  valor e a data.
+- Despesas são sempre pagas pelo principal. Para usar dinheiro de uma
+  caixinha, transfira primeiro para o principal e depois pague.
+- Você não precisa lançar nada na planilha pessoal: a receita aparece lá
+  sozinha.
+
+### 6.7 Destinação do saldo no fim do mês (orientação)
+
+A orientação é, antes do fim do mês, destinar o saldo do principal para o
+pessoal ou para caixinhas. **O sistema não obriga nem confere isso.**
+
+Dica: como o faturamento costuma entrar por volta do dia 15, deixe no
+principal o valor das despesas que vencem antes disso.
+
+### 6.8 Corrigir um lançamento
+
+Vale para receitas, pagamentos de despesas e transferências.
+
+| Situação | Como corrigir |
+|---|---|
+| Lançamento **do mês atual** | Em **Receitas e transferências**, na lista do mês, use **Editar** ou **Excluir**. Os saldos são recalculados. Excluir um pagamento devolve a despesa para `Pendente`; excluir um recebimento devolve o faturamento para aguardando. |
+| Lançamento **de mês anterior** | Ele fica somente leitura. Na lista daquele mês, use **Ajustar** e informe a **diferença no valor do lançamento**: positiva se o valor certo era maior, negativa se era menor. O ajuste entra no mês atual, ligado ao original. |
+
+Exemplo: em maio você descobre que um pagamento de abril foi lançado
+R$ 50,00 a menos. Ajuste com `50,00`: o extrato mostra uma saída de
+R$ 50,00 em maio.
+
+- O recebimento de faturamento é sempre integral: não pode ser editado nem
+  ajustado (só excluído, no mesmo mês).
+
+- A correção é recusada se deixar algum saldo negativo.
+- Corrigir uma transferência para o pessoal atualiza também a linha
+  Salário da planilha pessoal. Se a correção for um ajuste de mês anterior,
+  a diferença entra na linha Salário do **mês do ajuste**; o mês antigo não
+  muda.
+
+### 6.9 Extrato
+
+O extrato mostra todas as entradas e saídas do saldo principal:
+faturamentos recebidos, outras receitas, pagamentos de despesas,
+transferências para o pessoal, para caixinhas e resgates de caixinhas.
+
+- Filtros: data inicial e final, tipo de movimentação, categoria e
+  descrição.
+- Cada linha mostra data, tipo (origem), descrição, categoria, valor
+  (entradas em verde, saídas em vermelho, com sinal) e o saldo depois da
+  movimentação. O saldo após cada linha considera todo o histórico, mesmo
+  com filtros.
+
+### 6.10 Categorias
+
+Existe uma lista única de categorias para receitas e despesas da PJ, que
+você pode editar. Ela é separada dos Tipos/Origens da planilha pessoal.
+
+---
+
+## 7. Finanças pessoais
+
+### 7.1 A planilha anual
+
+- Existe **uma planilha só, compartilhada** por todos com acesso ao módulo.
+- Cada ano tem sua própria visão, de janeiro a dezembro.
+
+Estrutura:
+
+| Parte | Conteúdo |
+|---|---|
+| Colunas | Tipo/Origem, Descrição, Percentual (despesas) e os 12 meses. |
+| Grupo de despesas | Linhas de despesa e o total de despesas. |
+| Grupo de receitas | Abaixo das despesas, com o total de receitas. |
+| Rodapé | Resultado do mês e saldo acumulado. |
+
+### 7.2 Linhas de despesa e de receita
+
+- Tipo/Origem e Descrição são livres (exemplos de despesa: Fixa,
+  Transporte, Alimentação, Veículo, Investimentos, Família).
+- Crie linhas no quadro **Nova linha**. Pelo menu ⋯ de cada linha você
+  edita Tipo/Origem, descrição, dia de vencimento e valor padrão, muda a
+  ordem (setas), encerra, reabre ou exclui a linha.
+- Para preencher um valor, clique na célula, digite (ex.: `1.200,00`) e
+  saia do campo ou tecle Enter: ele é salvo na hora. Apague o conteúdo
+  para limpar o mês.
+- **Excluir ou encerrar uma linha:**
+  - linha sem valores em meses bloqueados: pode ser excluída, com
+    confirmação;
+  - linha com valores em meses bloqueados: não é excluída, é **encerrada a
+    partir de um mês**. Ela some desse mês em diante e o histórico
+    continua na planilha.
+- **Quais meses você pode alterar:** o mês atual, o mês anterior e os
+  meses futuros. Os mais antigos ficam bloqueados, inclusive para marcar
+  pagamento.
+
+  | Mês atual | Pode alterar | Bloqueado |
+  |---|---|---|
+  | Março | Fevereiro, março e seguintes | Janeiro e anteriores |
+  | Janeiro | Dezembro do ano anterior, janeiro e seguintes | Novembro e anteriores |
+  | Fevereiro | Janeiro, fevereiro e seguintes | Dezembro e anteriores |
+- Parcelamentos são lançados à mão, mês a mês.
+
+### 7.3 Valores recorrentes
+
+1. Na linha, defina um **valor padrão**.
+2. O sistema preenche os **meses futuros que estão vazios**.
+3. Cada mês pode ser alterado individualmente.
+4. Mudar o valor padrão só afeta meses futuros que estavam vazios ou que
+   vieram do padrão anterior; meses digitados por você, o mês atual e os
+   anteriores não mudam.
+5. Valores que vieram do padrão aparecem em itálico. O padrão é aplicado
+   até dezembro do ano seguinte; anos mais distantes recebem o padrão
+   quando você os abre.
+
+### 7.4 Percentual das despesas
+
+O percentual mostra quanto cada despesa representa no total de despesas
+do **mês selecionado** (destacado na grade). Para escolher outro mês,
+clique no nome do mês no cabeçalho da planilha.
+
+Exemplo: total do mês R$ 6.000, despesa de R$ 240 → **4%**.
+
+### 7.5 Status de pagamento
+
+Cada despesa tem um status separado em cada mês:
+
+| Indicador | Significado |
+|---|---|
+| **Pago** | Você clicou no quadradinho ao lado do valor; a data do pagamento é registrada. Clique de novo para voltar a pendente. |
+| **Pendente** | Ainda não foi paga. |
+| **Vencido** | Pendente e com o vencimento já passado. |
+
+- O status aparece na própria planilha, junto do valor (quadradinho
+  verde = pago; valor e borda vermelhos = vencido).
+- Só é possível marcar pagamento em meses com valor preenchido.
+- A despesa **conta no total do mês mesmo pendente**.
+
+**Vencimento:** cada despesa pode ter seu dia de vencimento. Se não tiver,
+vale o dia padrão das Configurações. Em meses mais curtos, vale o último
+dia do mês.
+
+### 7.6 Linha Salário
+
+- As transferências da PJ (do principal ou de caixinhas) entram
+  automaticamente na linha **Salário**, no grupo de receitas.
+- Várias transferências no mesmo mês **somam na mesma célula**.
+- A célula **não pode ser editada à mão**. Para corrigir, corrija a
+  transferência em Finanças PJ (seção 6.8).
+- A linha Salário não tem valor recorrente, não pode ser excluída nem
+  renomeada.
+
+### 7.7 Resultado e saldo acumulado
+
+- **Resultado do mês** = receitas − despesas.
+- **Saldo acumulado** = saldo do mês anterior + resultado do mês.
+- O saldo de dezembro passa automaticamente para janeiro do ano seguinte.
+- Como inclui despesas pendentes, o saldo acumulado é uma **projeção**,
+  não o dinheiro que está na conta. No começo do uso ele pode ficar
+  negativo.
+
+---
+
+## 8. Perguntas frequentes
+
+**Não consigo fechar o mês.**
+Ainda há apontamentos `Pendente` ou `Lançado` no mês. Confira no site
+externo e mude cada um para `OK` ou `Com Erro`.
+
+**Fechei o mês errado.**
+Se a nota fiscal ainda não foi registrada, cancele o fechamento
+(seção 5.4). Depois da nota, não é possível.
+
+**Esqueci de registrar um apontamento e o mês já está fechado.**
+Se a nota ainda não foi registrada, cancele o fechamento, inclua o
+apontamento e feche de novo. Depois da nota, o apontamento não pode mais
+entrar no faturamento.
+
+**Não consigo pagar uma despesa.**
+O saldo principal não é suficiente. Confirme se o faturamento já foi
+recebido ou transfira dinheiro de uma caixinha para o principal.
+
+**O faturamento aparece como atrasado.**
+Passou do dia 15 e o recebimento não foi confirmado. Se o dinheiro já
+entrou, confirme o recebimento com a data real.
+
+**Errei um valor lançado no mês passado.**
+Lançamentos de meses anteriores não podem ser editados. Crie um
+lançamento de ajuste no mês atual (seção 6.8).
+
+**O valor do Salário na planilha pessoal está errado.**
+Ele vem das transferências da PJ. Corrija a transferência em Finanças PJ;
+a planilha atualiza sozinha.
+
+**Não consigo excluir uma caixinha.**
+Ela ainda tem saldo (transfira o dinheiro para o principal ou para o
+pessoal) ou já teve movimentações (nesse caso, inative-a).
+
+**Gerei as despesas do mês duas vezes. Duplicou?**
+Não. Gerar de novo o mesmo mês não cria despesas repetidas.
+
+**O sistema pediu login de novo.**
+A sessão expira após 8 horas sem uso, após 7 dias ou quando a senha é
+trocada.
+
+**Posso importar minha planilha Excel ou exportar os dados?**
+Não na primeira versão.
+
+---
+
+## 9. Glossário
+
+| Termo | Significado |
+|---|---|
+| **Apontamento** | Registro de um período de trabalho em um dia. |
+| **Fechamento** | Ação que encerra o mês dos apontamentos e gera o faturamento. |
+| **Faturamento** | Valor do mês: horas `OK` × valor da hora. Único por mês. |
+| **Nota fiscal** | Documento emitido pelo contador com base no faturamento; registrado no sistema com número e data. |
+| **Recebimento** | Confirmação de que o cliente pagou; é quando o dinheiro entra no saldo da PJ. |
+| **Saldo principal** | Dinheiro disponível da PJ, de onde saem os pagamentos. |
+| **Caixinha** | Reserva separada dentro da PJ. |
+| **Transferência para o pessoal** | Saída da PJ que vira receita na linha Salário. |
+| **Lançamento de ajuste** | Correção de um lançamento de mês anterior, feita no mês atual. |
+| **Competência** | Mês ao qual um valor pertence (para despesas da PJ, o mês do vencimento). |
+| **Saldo acumulado** | Soma dos resultados mensais da planilha pessoal; é uma projeção. |

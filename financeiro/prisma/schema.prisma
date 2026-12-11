@@ -1,0 +1,339 @@
+// Modelo de dados da aplicação financeira PJ e pessoal.
+// Dinheiro: Decimal(12,2). Horas: minutos inteiros. Datas de negócio: DATE.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Usuários, sessões, permissões e configurações
+// ---------------------------------------------------------------------------
+
+model Usuario {
+  id               Int               @id @default(autoincrement())
+  nome             String
+  usuario          String            @unique
+  senhaHash        String
+  admin            Boolean           @default(false)
+  ativo            Boolean           @default(true)
+  falhasLogin      Int               @default(0)
+  primeiraFalhaEm  DateTime?
+  bloqueadoAte     DateTime?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  permissoes       PermissaoModulo[]
+  sessoes          Sessao[]
+}
+
+model PermissaoModulo {
+  usuarioId Int
+  modulo    String
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@id([usuarioId, modulo])
+}
+
+model Sessao {
+  id          Int      @id @default(autoincrement())
+  tokenHash   String   @unique
+  usuarioId   Int
+  criadaEm    DateTime @default(now())
+  ultimoUsoEm DateTime @default(now())
+  usuario     Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+}
+
+model Configuracao {
+  id                  Int      @id @default(1)
+  valorHora           Decimal? @db.Decimal(12, 2)
+  diaVencimentoPadrao Int      @default(10)
+  updatedAt           DateTime @updatedAt
+  updatedBy           Int?
+}
+
+// ---------------------------------------------------------------------------
+// Apontamentos e faturamento
+// ---------------------------------------------------------------------------
+
+enum StatusApontamento {
+  PENDENTE
+  LANCADO
+  OK
+  COM_ERRO
+}
+
+model Apontamento {
+  id            Int               @id @default(autoincrement())
+  data          DateTime          @db.Date
+  inicioMin     Int
+  fimMin        Int
+  minutos       Int
+  descricao     String
+  numeroChamado String?
+  status        StatusApontamento @default(PENDENTE)
+  motivoErro    String?
+  faturamentoId Int?
+  faturamento   Faturamento?      @relation(fields: [faturamentoId], references: [id], onDelete: SetNull)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  createdBy     Int?
+  updatedBy     Int?
+
+  @@index([data])
+}
+
+// Um mês está fechado quando existe o faturamento dele.
+model Faturamento {
+  id           Int            @id @default(autoincrement())
+  ano          Int
+  mes          Int
+  minutos      Int
+  valorHora    Decimal        @db.Decimal(12, 2)
+  valor        Decimal        @db.Decimal(12, 2)
+  recebidoEm   DateTime?      @db.Date
+  createdAt    DateTime       @default(now())
+  createdBy    Int?
+  updatedAt    DateTime       @updatedAt
+  updatedBy    Int?
+  apontamentos Apontamento[]
+  notaFiscal   NotaFiscal?
+  movimentacao Movimentacao?
+
+  @@unique([ano, mes])
+}
+
+model NotaFiscal {
+  id            Int         @id @default(autoincrement())
+  faturamentoId Int         @unique
+  numero        String
+  dataEmissao   DateTime    @db.Date
+  faturamento   Faturamento @relation(fields: [faturamentoId], references: [id], onDelete: Restrict)
+  createdAt     DateTime    @default(now())
+  createdBy     Int?
+}
+
+// ---------------------------------------------------------------------------
+// Finanças PJ
+// ---------------------------------------------------------------------------
+
+enum TipoConta {
+  PRINCIPAL
+  CAIXINHA
+}
+
+model Conta {
+  id            Int            @id @default(autoincrement())
+  tipo          TipoConta
+  nome          String
+  descricao     String?
+  ativa         Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  createdBy     Int?
+  updatedBy     Int?
+  movimentacoes Movimentacao[]
+}
+
+model Categoria {
+  id            Int            @id @default(autoincrement())
+  nome          String         @unique
+  ativa         Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  movimentacoes Movimentacao[]
+  despesas      Despesa[]
+  modelos       DespesaModelo[]
+}
+
+enum TipoMovimentacao {
+  FATURAMENTO
+  OUTRA_RECEITA
+  PAGAMENTO_DESPESA
+  TRANSF_CAIXINHA
+  TRANSF_PESSOAL
+  AJUSTE
+}
+
+// valor > 0 = entrada na conta; valor < 0 = saída.
+// Movimentações de uma mesma operação (ex.: principal -> caixinha) compartilham `grupo`.
+model Movimentacao {
+  id              Int                @id @default(autoincrement())
+  grupo           String
+  contaId         Int
+  conta           Conta              @relation(fields: [contaId], references: [id], onDelete: Restrict)
+  data            DateTime           @db.Date
+  valor           Decimal            @db.Decimal(12, 2)
+  tipo            TipoMovimentacao
+  descricao       String
+  observacao      String?
+  categoriaId     Int?
+  categoria       Categoria?         @relation(fields: [categoriaId], references: [id], onDelete: SetNull)
+  faturamentoId   Int?               @unique
+  faturamento     Faturamento?       @relation(fields: [faturamentoId], references: [id], onDelete: Restrict)
+  despesaId       Int?               @unique
+  despesa         Despesa?           @relation(fields: [despesaId], references: [id], onDelete: Restrict)
+  ajusteDeGrupo   String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  createdBy       Int?
+  updatedBy       Int?
+  receitaPessoal  ReceitaPessoalPJ?
+
+  @@index([contaId, data])
+  @@index([grupo])
+}
+
+enum Periodicidade {
+  MENSAL
+  ANUAL
+}
+
+model DespesaModelo {
+  id            Int           @id @default(autoincrement())
+  descricao     String
+  categoriaId   Int?
+  categoria     Categoria?    @relation(fields: [categoriaId], references: [id], onDelete: SetNull)
+  valor         Decimal       @db.Decimal(12, 2)
+  diaVencimento Int
+  periodicidade Periodicidade
+  inicio        DateTime      @db.Date
+  fim           DateTime?     @db.Date
+  ativa         Boolean       @default(true)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  createdBy     Int?
+  updatedBy     Int?
+  ocorrencias   Despesa[]
+}
+
+enum StatusDespesa {
+  PENDENTE
+  PAGO
+  CANCELADO
+}
+
+// Ocorrência de despesa (gerada por um modelo recorrente ou avulsa).
+model Despesa {
+  id           Int            @id @default(autoincrement())
+  modeloId     Int?
+  modelo       DespesaModelo? @relation(fields: [modeloId], references: [id], onDelete: SetNull)
+  ano          Int
+  mes          Int
+  descricao    String
+  categoriaId  Int?
+  categoria    Categoria?     @relation(fields: [categoriaId], references: [id], onDelete: SetNull)
+  valor        Decimal        @db.Decimal(12, 2)
+  vencimento   DateTime       @db.Date
+  status       StatusDespesa  @default(PENDENTE)
+  pagoEm       DateTime?      @db.Date
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  createdBy    Int?
+  updatedBy    Int?
+  movimentacao Movimentacao?
+
+  @@unique([modeloId, ano, mes])
+  @@index([ano, mes])
+}
+
+// ---------------------------------------------------------------------------
+// Finanças pessoais
+// ---------------------------------------------------------------------------
+
+enum GrupoPessoal {
+  DESPESA
+  RECEITA
+}
+
+model LinhaPessoal {
+  id            Int                  @id @default(autoincrement())
+  grupo         GrupoPessoal
+  tipoOrigem    String
+  descricao     String
+  ordem         Int                  @default(0)
+  valorPadrao   Decimal?             @db.Decimal(12, 2)
+  diaVencimento Int?
+  sistema       String?              @unique
+  encerradaAno  Int?
+  encerradaMes  Int?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  createdBy     Int?
+  updatedBy     Int?
+  valores       ValorMensalPessoal[]
+}
+
+model ValorMensalPessoal {
+  linhaId   Int
+  ano       Int
+  mes       Int
+  valor     Decimal      @db.Decimal(12, 2)
+  pago      Boolean      @default(false)
+  pagoEm    DateTime?    @db.Date
+  doPadrao  Boolean      @default(false)
+  linha     LinhaPessoal @relation(fields: [linhaId], references: [id], onDelete: Cascade)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  createdBy Int?
+  updatedBy Int?
+
+  @@id([linhaId, ano, mes])
+  @@index([ano, mes])
+}
+
+// Receita pessoal gerada por uma transferência (ou ajuste de transferência) da PJ.
+// Entra na linha Salário do mês (ano/mes).
+model ReceitaPessoalPJ {
+  id             Int          @id @default(autoincrement())
+  movimentacaoId Int          @unique
+  movimentacao   Movimentacao @relation(fields: [movimentacaoId], references: [id], onDelete: Cascade)
+  ano            Int
+  mes            Int
+  valor          Decimal      @db.Decimal(12, 2)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([ano, mes])
+}
+
+// ---------------------------------------------------------------------------
+// Finanças pessoais: Contas (reservas pessoais)
+// ---------------------------------------------------------------------------
+
+model ContaPessoal {
+  id            Int                       @id @default(autoincrement())
+  nome          String
+  descricao     String?
+  ativa         Boolean                   @default(true)
+  createdAt     DateTime                  @default(now())
+  updatedAt     DateTime                  @updatedAt
+  createdBy     Int?
+  updatedBy     Int?
+  movimentacoes MovimentacaoContaPessoal[]
+}
+
+enum TipoMovimentacaoContaPessoal {
+  GUARDAR
+  RESGATAR
+}
+
+model MovimentacaoContaPessoal {
+  id        Int                          @id @default(autoincrement())
+  contaId   Int
+  conta     ContaPessoal                 @relation(fields: [contaId], references: [id], onDelete: Restrict)
+  data      DateTime                     @db.Date
+  valor     Decimal                      @db.Decimal(12, 2)
+  tipo      TipoMovimentacaoContaPessoal
+  descricao String?
+  createdAt DateTime                     @default(now())
+  updatedAt DateTime                     @updatedAt
+  createdBy Int?
+  updatedBy Int?
+
+  @@index([contaId, data])
+}

@@ -1,0 +1,134 @@
+"use client";
+
+import { Clock, Home, KeyRound, LogOut, Menu, PiggyBank, Settings, Users, Wallet } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { cn } from "@/lib/utils";
+import { BotaoTema } from "./tema";
+import { Button } from "./ui";
+
+export type ItemMenu = { href: string; nome: string; icone: "home" | "apontamentos" | "pj" | "pessoal" | "usuarios" | "config" };
+
+const ICONES = { home: Home, apontamentos: Clock, pj: Wallet, pessoal: PiggyBank, usuarios: Users, config: Settings };
+
+const SUBMENU_PJ = [
+  { href: "/pj", nome: "Painel" },
+  { href: "/pj/faturamentos", nome: "Faturamentos" },
+  { href: "/pj/despesas", nome: "Despesas do mês" },
+  { href: "/pj/recorrentes", nome: "Despesas recorrentes" },
+  { href: "/pj/movimentacoes", nome: "Receitas e transferências" },
+  { href: "/pj/caixinhas", nome: "Caixinhas" },
+  { href: "/pj/extrato", nome: "Extrato" },
+  { href: "/pj/categorias", nome: "Categorias" },
+];
+
+const SUBMENU_PESSOAL = [
+  { href: "/pessoal", nome: "Painel" },
+  { href: "/pessoal/despesas", nome: "Despesas do mês" },
+  { href: "/pessoal/contas", nome: "Contas" },
+  { href: "/pessoal/planilha", nome: "Planilha anual" },
+];
+
+export function Shell({
+  itens,
+  nome,
+  sair,
+  children,
+}: {
+  itens: ItemMenu[];
+  nome: string;
+  sair: () => Promise<void>;
+  children: React.ReactNode;
+}) {
+  const path = usePathname();
+  const [movel, setMovel] = useState(false);
+
+  // No desktop o estado recolhido fica numa classe do <html> (aplicada antes da pintura) e no navegador.
+  const alternar = () => {
+    if (window.matchMedia("(max-width: 767px)").matches) return setMovel((v) => !v);
+    const fechado = document.documentElement.classList.toggle("menu-fechado");
+    localStorage.setItem("menu", fechado ? "fechado" : "aberto");
+  };
+
+  const ativo = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
+
+  return (
+    <div className="flex min-h-screen">
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-30 w-60 border-r bg-card transition-transform md:sticky md:top-0 md:h-screen md:translate-x-0",
+          movel ? "translate-x-0" : "-translate-x-full",
+          "[.menu-fechado_&]:md:hidden",
+        )}
+        aria-label="Menu principal"
+      >
+        <div className="flex h-14 items-center border-b px-4 font-semibold">Financeiro</div>
+        <nav className="grid gap-0.5 overflow-y-auto p-2 text-sm" onClick={(e) => (e.target as HTMLElement).closest("a") && setMovel(false)}>
+          {itens.map((i) => {
+            const Icone = ICONES[i.icone];
+            return (
+              <div key={i.href}>
+                <Link
+                  href={i.href}
+                  className={cn(
+                    "flex items-center gap-2 rounded-md px-3 py-2 hover:bg-muted",
+                    ativo(i.href) && "bg-muted font-medium",
+                  )}
+                >
+                  <Icone className="h-4 w-4" /> {i.nome}
+                </Link>
+                {i.icone === "pj" && path.startsWith("/pj") && (
+                  <div className="ml-6 grid border-l pl-2">
+                    {SUBMENU_PJ.map((s) => (
+                      <Link
+                        key={s.href}
+                        href={s.href}
+                        className={cn("rounded-md px-2 py-1.5 hover:bg-muted", path === s.href && "font-medium text-primary")}
+                      >
+                        {s.nome}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+                {i.icone === "pessoal" && path.startsWith("/pessoal") && (
+                  <div className="ml-6 grid border-l pl-2">
+                    {SUBMENU_PESSOAL.map((s) => (
+                      <Link
+                        key={s.href}
+                        href={s.href}
+                        className={cn("rounded-md px-2 py-1.5 hover:bg-muted", path === s.href && "font-medium text-primary")}
+                      >
+                        {s.nome}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </nav>
+      </aside>
+      {movel && <div className="fixed inset-0 z-20 bg-black/40 md:hidden" onClick={() => setMovel(false)} />}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-background/95 px-3 backdrop-blur">
+          <Button variant="ghost" size="icon" onClick={alternar} aria-label="Abrir ou recolher o menu">
+            <Menu className="h-5 w-5" />
+          </Button>
+          <div className="flex-1" />
+          <span className="hidden text-sm text-muted-foreground sm:inline">{nome}</span>
+          <BotaoTema />
+          <Link href="/senha" title="Trocar senha" aria-label="Trocar senha" className="rounded-md p-2 hover:bg-muted">
+            <KeyRound className="h-4 w-4" />
+          </Link>
+          <form action={sair}>
+            <Button variant="ghost" size="sm" type="submit">
+              <LogOut className="h-4 w-4" /> Sair
+            </Button>
+          </form>
+        </header>
+        <main className="mx-auto w-full max-w-7xl flex-1 p-3 sm:p-5">{children}</main>
+      </div>
+    </div>
+  );
+}

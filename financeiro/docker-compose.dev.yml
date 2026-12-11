@@ -1,0 +1,25 @@
+# Banco para desenvolvimento e testes automatizados (não usar em produção).
+# Publica a porta só em 127.0.0.1, sem acesso pela rede.
+name: financeiro-dev
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: financeiro
+      POSTGRES_PASSWORD: financeiro_dev
+      POSTGRES_DB: financeiro_dev
+      TZ: America/Sao_Paulo
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - db_dev:/var/lib/postgresql/data
+      - ./scripts/dev-init-db.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U financeiro -d financeiro_dev"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  db_dev:

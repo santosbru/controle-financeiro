@@ -1,0 +1,7 @@
+# Código de referência local (não versionar)
+/old/
+
+# Sistema e editor
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,693 @@
+# Regras de negócio — Aplicação financeira PJ e pessoal
+
+**Versão:** 1.6
+**Data:** 08/12/2026
+**Status:** Em definição. Itens marcados como "A definir" ainda não foram decididos.
+
+Este documento cobre o domínio: módulos, fluxos e regras. A parte técnica
+(stack, segurança, permissões, interface e modelo de dados) está em
+`arquitetura.md`.
+
+---
+
+## 1. Visão geral
+
+Aplicação privada para controle financeiro pessoal e de uma empresa (PJ),
+integrada a um módulo de apontamentos de horas.
+
+**Fluxo principal:**
+
+> horas trabalhadas → fechamento mensal → nota fiscal → pagamento do cliente
+> → despesas e reservas da PJ → transferência para o pessoal → planilha
+> pessoal.
+
+**Calendário do ciclo:** os apontamentos de um mês geram o faturamento
+recebido no mês seguinte. Exemplo: apontamentos de março → fechamento →
+nota fiscal emitida e carregada até 5 de abril → pagamento previsto para
+15 de abril. Sempre haverá apontamentos no mês anterior.
+
+**Início de uso (implantação):** não há saldos iniciais. O primeiro mês
+tem somente apontamentos; o ciclo começa com o primeiro faturamento
+recebido: Apontamentos → Finanças PJ → Finanças pessoais. O saldo
+principal da PJ, as caixinhas e o saldo acumulado pessoal começam em
+zero.
+
+## 2. Módulos
+
+1. **Apontamentos** — horas trabalhadas e status.
+2. **Finanças PJ** — caixa, despesas, reservas e faturamento.
+3. **Finanças pessoais** — planilha anual.
+
+---
+
+## 3. Apontamentos
+
+### 3.1 Cadastro
+
+- Data, hora inicial, hora final e descrição livre.
+- Número do chamado obrigatório, contendo apenas dígitos (1 a 20 caracteres).
+- Total de horas calculado automaticamente (final − inicial), armazenado em
+  minutos inteiros.
+- Cada apontamento pertence a um único dia.
+- Atividade que atravessa a meia-noite é dividida em dois apontamentos, um
+  para cada data.
+- Status inicial: `Pendente`.
+- Motivo do erro, quando aplicável.
+
+### 3.2 Status
+
+| Status       | Significado                                    |
+| ------------ | ---------------------------------------------- |
+| `Pendente`   | Aguardando inserção no site externo.           |
+| `Lançado`    | Inserido no site, aguardando conferência.      |
+| `OK`         | Conferido e aprovado no site.                  |
+| `Com Erro`   | Problema na inserção ou na conferência.        |
+
+- O usuário confere o site externo e atualiza o status manualmente.
+- Somente `OK` entra no faturamento do mês.
+- `Com Erro` é corrigível enquanto o mês estiver aberto; pode voltar para
+  `Pendente`, `Lançado` ou `OK`.
+- No fechamento do mês, o que permanecer `Com Erro` é excluído do
+  faturamento e não pode ser considerado depois.
+
+### 3.3 Valor da hora
+
+- Um único valor atual, configurável em Configurações.
+- O valor aplicado é o vigente no momento do fechamento, igual para todos
+  os apontamentos `OK` do mês.
+- Cálculo: total de minutos do mês × valor/hora ÷ 60, arredondado uma única
+  vez no total, half-up, com 2 casas.
+- O faturamento guarda uma cópia do valor/hora utilizado.
+- Alterações futuras não modificam faturamentos anteriores.
+
+### 3.4 Fechamento mensal
+
+Um mês tem dois estados: **aberto** e **fechado**. O fechamento é uma ação
+explícita do usuário, não automática por data.
+
+**Pré-condição:**
+
+- Nenhum apontamento `Pendente` ou `Lançado` no mês.
+
+O fechamento dos Apontamentos **não depende** das despesas da PJ. Assim, a
+nota fiscal sempre pode ser emitida, mesmo com despesa PJ pendente. Este é
+o único fechamento mensal do sistema; a PJ não tem fechamento (seção 4.1).
+
+**Passos:**
+
+1. Reunir os apontamentos `OK` do mês.
+2. Calcular o total (soma das horas × valor/hora vigente).
+3. Apresentar o total e as horas por chamado (`OK`) para conferência e
+   confirmação do usuário.
+4. Apontamentos envia para Finanças PJ a informação do valor que pode ser
+   considerado para emissão da nota fiscal.
+5. O valor confirmado é a referência para a nota fiscal emitida pelo
+   contador e não pode ser alterado depois da emissão.
+
+**Regras:**
+
+- Existe **um único faturamento por mês de competência**, garantido no banco
+  de dados.
+- `OK` apenas marca o apontamento como faturável; não gera faturamento
+  individual.
+- `Pendente` e `Lançado` **bloqueiam** o fechamento.
+- Cada pendência tem apenas duas saídas: corrigir para `OK` (entra no
+  faturamento) ou marcar como `Com Erro` (sai).
+- **Mês fechado é somente leitura:** não é possível criar, editar ou
+  excluir apontamentos nem mudar status.
+- **Cancelamento do fechamento:** permitido enquanto a nota fiscal ainda
+  não tiver sido registrada no sistema. Ao cancelar, o faturamento do mês
+  é desfeito e o mês volta a ficar aberto. Depois de registrada a nota,
+  o fechamento não pode mais ser cancelado.
+- A nota fiscal deve ser emitida e carregada até o dia 5 do mês seguinte;
+  o pagamento é previsto para o dia 15 do mês seguinte (seção 4.3).
+- Não há transporte de apontamentos entre meses: o que não foi faturado no
+  mês não é faturado depois.
+- Nenhum apontamento é excluído automaticamente; todos permanecem como
+  histórico, inclusive os não faturados.
+
+### 3.5 Decisões da primeira versão
+
+Decididas em 08/12/2026 (detalhes em `openspec/changes/mvp-financeiro-pj-pessoal`):
+
+- **Validação:** recusar horário sobreposto no mesmo dia, hora final menor
+  ou igual à inicial e data futura.
+- **Virada da meia-noite:** o primeiro apontamento pode terminar em
+  `24:00`.
+- **Ordem de fechamento obrigatória:** um mês só fecha quando todos os
+  meses anteriores com apontamentos estiverem fechados. Meses sem
+  apontamentos não bloqueiam.
+- **Cancelamento:** só do último mês fechado, e só enquanto a nota fiscal
+  não estiver registrada.
+- **Botão de fechamento:** no módulo Apontamentos.
+- **Nota fiscal:** registra número e data de emissão; o valor é o do
+  faturamento e não muda. Por isso não há divergência entre valor da nota
+  e valor calculado.
+
+---
+
+## 4. Finanças PJ
+
+### 4.1 Saldo principal e destinação mensal
+
+- A PJ tem um saldo principal e caixinhas (reservas separadas).
+- **Orientação (sem bloqueio no sistema):** antes do fim do mês, destinar
+  o saldo disponível no principal a:
+  - transferência para Finanças pessoais; ou
+  - uma ou mais caixinhas.
+- Zerar o saldo principal é uma orientação, não uma regra. O sistema não
+  exige nem valida o saldo zerado; o usuário decide quanto deixar no
+  principal (por exemplo, para pagar despesas que vencem antes do
+  recebimento do faturamento, por volta do dia 15).
+- **A PJ não tem fechamento mensal.** Nada é travado por mês na PJ; uma
+  despesa não paga continua `Pendente` e aparece destacada como vencida.
+  O único fechamento do sistema é o dos Apontamentos (seção 3.4).
+- **Nenhum saldo pode ficar negativo**, nem o principal nem as caixinhas.
+  Pagamentos, transferências e edições que deixariam um saldo negativo são
+  recusados.
+
+### 4.2 Painel inicial
+
+Exibir:
+
+1. Saldo disponível na conta principal.
+2. Total reservado nas caixinhas.
+3. Receitas do mês.
+4. Despesas pendentes.
+5. Despesas pagas.
+6. Faturamento dos Apontamentos.
+
+Também haverá acesso ao extrato geral e às movimentações.
+
+### 4.3 Receitas
+
+**Faturamento dos Apontamentos**
+
+- Vem dos apontamentos `OK`, reunidos no fechamento mensal.
+- Vinculado aos apontamentos de origem.
+- O valor mensal confirmado no fechamento é enviado a Finanças PJ para
+  emissão da nota fiscal.
+
+**Recebimento do faturamento**
+
+- Após o fechamento, o faturamento fica `Aguardando pagamento`, com
+  previsão de pagamento para o dia 15 do mês seguinte.
+- O valor **só entra no saldo principal quando o usuário confirma o
+  recebimento**, informando a data real. O status passa para `Recebido`.
+- Passado o dia 15 sem confirmação, o faturamento aparece como
+  **atrasado** (estado calculado, não armazenado).
+- No MVP, o recebimento é sempre **integral**: o valor recebido é igual ao
+  valor do faturamento, em um único pagamento. Recebimento parcial (por
+  retenção de imposto ou pagamento em partes) fica fora do MVP.
+
+**Outras receitas**
+
+- A receita normal da PJ é somente o faturamento dos Apontamentos (horas ×
+  valor/hora). Outras receitas existem para exceções de uso raro (ex.:
+  juros, reembolso).
+- Lançamento manual com descrição, categoria, valor, data de recebimento e
+  observação opcional.
+- Ao salvar, o valor entra no saldo principal e no extrato geral.
+
+### 4.4 Despesas
+
+Permitidas despesas recorrentes e avulsas.
+
+**Despesas recorrentes**
+
+Campos: descrição, categoria, valor, dia de vencimento, periodicidade
+(ex.: mensal ou anual), data de início, data de término opcional e situação
+ativa/inativa.
+
+- O sistema gera as ocorrências do mês quando o mês é aberto pela
+  primeira vez, ou pelo botão **"Gerar despesas do mês"**. Não há
+  geração automática por agendamento.
+- A geração não duplica ocorrências: gerar de novo o mesmo mês não cria
+  lançamentos repetidos.
+- Cada ocorrência inicia como `Pendente`.
+- Editar a recorrência só afeta as ocorrências ainda não geradas; as já
+  geradas permanecem como estão.
+
+**Despesas avulsas**
+
+- Cadastradas sem recorrência, com o mesmo controle de status.
+
+**Status**
+
+| Status       | Significado            |
+| ------------ | ---------------------- |
+| `Pendente`   | Aguardando pagamento.  |
+| `Pago`       | Pagamento realizado.   |
+| `Cancelado`  | Despesa cancelada.     |
+
+**Regras**
+
+- Cada despesa tem data de vencimento.
+- Pendências vencidas e próximas do vencimento têm destaque visual.
+- Ao marcar como `Pago`, registrar a data do pagamento.
+- O pagamento sempre sai do saldo principal da PJ.
+- Registrar a saída no histórico e atualizar o resumo mensal.
+- Impedir que a mesma despesa seja descontada mais de uma vez.
+- Uma despesa só pode ser paga se o saldo principal for suficiente.
+- Despesas pendentes não bloqueiam nenhum fechamento; continuam pendentes
+  até serem pagas ou canceladas.
+
+### 4.5 Caixinhas/reservas
+
+Exemplos: FGTS, Décimo Terceiro e Reserva de Emergência.
+
+Cada caixinha tem somente:
+
+- Nome.
+- Descrição/finalidade.
+- Saldo atual calculado pelas movimentações.
+- Histórico de movimentações.
+
+Não há configuração de destino nem periodicidade automática. Quem controla
+as finanças decide quando e quanto movimentar.
+
+Exemplo: a reserva "Décimo Terceiro" pode acumular durante o ano e ser
+transferida para Finanças pessoais em dezembro, por decisão do usuário.
+
+### 4.6 Transferências e movimentações
+
+Movimentações possíveis:
+
+- Saldo principal PJ → caixinha.
+- Caixinha → saldo principal PJ.
+- Saldo principal PJ → Finanças pessoais.
+- Caixinha → Finanças pessoais, quando desejado.
+
+Regras:
+
+- Despesas são sempre pagas pelo saldo principal.
+- Para pagar uma despesa com valor reservado, primeiro transferir da
+  caixinha para o saldo principal e depois pagar.
+- Transferências entre principal e caixinhas atualizam os dois saldos e
+  ficam no histórico.
+- Transferência da PJ para Finanças pessoais gera automaticamente uma
+  receita pessoal.
+- Saída da PJ e entrada pessoal ficam vinculadas para evitar duplicidade.
+- Nenhuma transferência pode deixar a origem com saldo negativo.
+- O histórico registra data, valor e descrição.
+
+### 4.6.1 Correção de lançamentos
+
+Vale para receitas, pagamentos de despesas e movimentações da PJ.
+
+- **Mesmo mês:** um lançamento pode ser editado enquanto o mês corrente
+  for o mesmo mês da data do lançamento. Os saldos são recalculados.
+- **Meses anteriores:** o lançamento fica somente para leitura. A correção
+  é feita com um **lançamento de ajuste** no mês atual, vinculado ao
+  original.
+- Edição ou ajuste que deixaria algum saldo negativo é recusado.
+- Editar ou ajustar uma transferência para o pessoal atualiza também a
+  receita vinculada na planilha pessoal (seção 5.5).
+
+### 4.7 Extrato geral PJ
+
+Reúne todas as entradas e saídas do saldo principal:
+
+- Receitas de faturamento.
+- Outras receitas.
+- Pagamentos de despesas.
+- Transferências para Finanças pessoais.
+- Transferências para caixinhas.
+- Resgates de caixinhas.
+
+Filtros: data inicial e final, tipo de movimentação, categoria e descrição.
+
+Cada registro apresenta data, descrição, origem, valor e tipo
+(entrada/saída), permitindo acompanhar o saldo após cada movimentação.
+
+### 4.8 Decisões da primeira versão
+
+Decididas em 08/12/2026:
+
+- **Categorias:** uma lista única e editável para receitas e despesas da
+  PJ, separada do Tipo/Origem pessoal.
+- **Competência da despesa:** mês do vencimento.
+- **Exclusão de lançamentos:** mesma regra da edição (só no mesmo mês;
+  depois, ajuste).
+- **Recorrência inativada:** ocorrências já geradas continuam como estão.
+- **Vencimento em dia inexistente no mês:** usa o último dia do mês.
+- **Despesa anual:** vence no mês da data de início.
+- **Caixinha com saldo:** não pode ser excluída nem inativada.
+- **"Receitas do mês" no painel:** por caixa (o que entrou no mês).
+- **Impostos (DAS, contador):** despesas comuns da PJ. Pró-labore ×
+  lucros fica fora da primeira versão.
+
+---
+
+## 5. Finanças pessoais
+
+### 5.1 Visão anual em formato de planilha
+
+- O módulo tem quatro telas: Painel (`/pessoal`), Despesas do mês
+  (`/pessoal/despesas`), Contas (`/pessoal/contas`) e Planilha anual
+  (`/pessoal/planilha`), com submenu no mesmo padrão da PJ.
+- Existe **uma única planilha pessoal, compartilhada** por todos os
+  usuários com acesso ao módulo. Os dados não têm dono por usuário, e as
+  transferências da PJ sempre caem nessa planilha.
+- Cada ano tem sua própria visão/aba, com janeiro a dezembro.
+- Estrutura:
+  - Coluna Tipo/Origem.
+  - Coluna Descrição.
+  - Coluna Percentual (despesas), calculada para o mês selecionado
+    (ver 5.3).
+  - Colunas de janeiro a dezembro.
+  - Grupo de despesas.
+  - Total de despesas.
+  - Grupo de receitas abaixo das despesas.
+  - Total de receitas.
+  - Resultado mensal (receitas − despesas).
+  - Saldo acumulado.
+
+### 5.2 Despesas
+
+- Grupo separado das receitas.
+- Tipo/Origem e Descrição livres e personalizáveis.
+- O usuário pode criar, editar e excluir classificações e descrições.
+  Exceção: a linha Salário, que recebe os valores da PJ, é mantida pelo
+  sistema (seção 5.5). O efeito de excluir uma linha com valores em anos
+  anteriores está em aberto (seção 5.9).
+- Exemplos de tipo/origem: Fixa, Transporte, Alimentação, Veículo,
+  Investimentos, Família.
+- Linhas reordenáveis manualmente dentro do grupo.
+- Valores preenchidos mês a mês.
+
+### 5.3 Percentual das despesas
+
+- Calculado em relação ao total de despesas do mês selecionado.
+- Varia por mês conforme o valor da despesa e o total do mês.
+- Exemplo: despesas do mês = R$ 6.000; despesa = R$ 240; percentual = 4%.
+
+### 5.4 Valores recorrentes
+
+- Possibilidade de configurar valor padrão/recorrente para uma despesa.
+- O sistema preenche automaticamente meses futuros ainda não preenchidos.
+- Cada mês permite edição individual.
+- Alterar o padrão afeta somente meses futuros; valores já registrados e
+  meses anteriores permanecem inalterados.
+- Também é possível preencher valores manualmente.
+- Não há cadastro automático de parcelamentos; o usuário lança as parcelas
+  manualmente, mês a mês.
+
+### 5.5 Receitas pessoais
+
+- Grupo separado e abaixo das despesas.
+- Tipo/Origem e Descrição livres e personalizáveis.
+- Exemplos: Pagamento PJ → Salário; Rendimentos → Investimentos;
+  Outras receitas → Reembolso.
+- Valores recorrentes opcionais, com preenchimento futuro e edição
+  individual, seguindo a lógica das despesas.
+- Linhas reordenáveis manualmente.
+- Pagamentos enviados pela PJ aparecem automaticamente como receita pessoal,
+  sem segundo lançamento manual.
+- Entrada pessoal vinculada à transferência da PJ para evitar duplicidade.
+
+**Linha Salário (receita vinda da PJ)**
+
+- As transferências da PJ caem na linha **Salário** do grupo de receitas.
+  Várias transferências no mesmo mês somam na mesma célula.
+- A célula **não é editável manualmente**: o valor vem da PJ. Para
+  corrigir, edita-se ou ajusta-se a transferência na PJ (seção 4.6.1).
+- A linha Salário **não tem valor recorrente**, o que evita que o valor
+  entre em dobro.
+- Por consequência, a linha Salário é mantida pelo sistema e não pode ser
+  excluída nem receber lançamentos manuais.
+
+### 5.6 Resultado e saldo acumulado
+
+- Total de despesas e receitas calculado por mês.
+- Resultado mensal = receitas − despesas.
+- Saldo acumulado = saldo anterior + resultado do mês.
+- O saldo acumulado de dezembro é transportado automaticamente para janeiro
+  do ano seguinte.
+- O histórico de cada ano permanece disponível.
+
+### 5.7 Controle de pagamento das despesas pessoais
+
+Cada despesa tem um status independente em cada mês. O controle de pagamento
+não altera o valor usado no cálculo mensal: a despesa compõe o total mesmo
+enquanto estiver pendente.
+
+Indicadores:
+
+- **Pago:** despesa paga.
+- **Pendente:** aguardando pagamento.
+- **Vencido:** pendente e com vencimento ultrapassado (estado calculado,
+  não armazenado).
+
+Regras:
+
+- O usuário marca cada ocorrência mensal como paga.
+- O sistema pode registrar a data do pagamento.
+- O status é independente por mês; janeiro pode estar pago e fevereiro
+  pendente.
+- O status é visível na própria planilha, junto ao valor mensal.
+- Despesas pendentes e vencidas têm destaque visual.
+- A situação de pagamento não remove a despesa do total mensal.
+
+### 5.8 Vencimento padrão
+
+- Configuração global para o dia padrão de vencimento das despesas pessoais.
+- Cada despesa pode ter seu próprio dia de vencimento.
+- Se o dia da despesa estiver vazio ou zerado, usa o padrão global.
+- Respeitar a quantidade de dias de cada mês, inclusive fevereiro.
+
+### 5.9 Decisões da primeira versão
+
+Decididas em 08/12/2026:
+
+- **Janela de edição:** só o mês corrente, o mês anterior e os meses
+  futuros podem ser alterados (valores e status de pagamento). Os mais
+  antigos ficam bloqueados. Ex.: em março edito fevereiro e janeiro está
+  bloqueado; em janeiro edito dezembro; em fevereiro, dezembro está
+  bloqueado.
+- **Excluir linha:** sem valores em meses bloqueados, exclui com
+  confirmação. Com valores em meses bloqueados, a linha é **encerrada a
+  partir de um mês editável** e o histórico é mantido.
+- **Linha Salário:** não pode ser excluída nem renomeada; transferências
+  de caixinha também entram nela. Um ajuste na PJ sobre transferência
+  antiga entra na linha Salário do mês do ajuste.
+- **Percentual:** calculado na hora para o mês selecionado (resolve a
+  inconsistência entre 5.1 e 5.3).
+- **Saldo acumulado inicial:** zero (seção 1).
+
+### 5.10 Painel
+
+- Mostra o mês corrente com cinco cartões: despesas, receitas, resultado,
+  saldo acumulado (projeção) e total guardado nas Contas.
+- Lista as despesas pendentes vencidas ou que vencem em até 5 dias.
+- Lista as Contas ativas com saldo.
+- Resume as despesas do mês em pagas e pendentes (valor e quantidade).
+- O total das Contas aparece separado do saldo acumulado.
+
+### 5.11 Despesas do mês
+
+- Lista somente despesas com valor no mês selecionado.
+- Mostra vencimento, Tipo/Origem, valor e status (Pago, Pendente ou
+  Vencido).
+- Permite marcar/desmarcar o pagamento e editar o valor daquele mês.
+- Meses fora da janela de edição ficam somente para leitura.
+- Criar linhas, definir valor padrão e lançar receitas continuam na
+  Planilha anual.
+
+### 5.12 Contas pessoais (reservas)
+
+- Toda Conta tem nome, descrição opcional, saldo calculado e histórico
+  próprio; é compartilhada por todos com acesso ao módulo.
+- Movimentações são lançamentos manuais de **Guardar** (entra) e
+  **Resgatar** (sai), com data, valor positivo e descrição opcional.
+- O saldo nunca pode ficar negativo: criar, editar ou excluir uma
+  movimentação que deixaria a Conta negativa é recusado.
+- O histórico permite editar e excluir movimentações; o saldo é
+  recalculado a cada correção.
+- Conta com saldo diferente de zero não pode ser inativada nem excluída.
+  Conta com histórico e saldo zero só pode ser inativada. Conta sem
+  movimentações pode ser excluída, com confirmação.
+- Conta inativa não recebe nem envia movimentações até ser reativada.
+- Movimentações das Contas **não alteram** o resultado nem o saldo
+  acumulado da planilha; por isso o total das Contas é exibido à parte.
+- As Contas não seguem a janela de edição da planilha: correções são
+  permitidas a qualquer momento, respeitando o saldo não negativo.
+
+---
+
+## 6. Integrações entre módulos
+
+### 6.1 Apontamentos → Finanças PJ
+
+- Apontamentos reúne os valores dos apontamentos `OK` do mês e envia para
+  Finanças PJ o valor que pode ser considerado para emissão da nota fiscal.
+- O faturamento é único por mês de competência e guarda o valor/hora
+  utilizado e a relação com os apontamentos que o compõem.
+- O valor confirmado é a referência da nota fiscal emitida pelo contador.
+
+### 6.2 Finanças PJ → Finanças pessoais
+
+- Transferência do saldo principal da PJ para o pessoal gera
+  automaticamente uma receita na linha **Salário** (seção 5.5).
+- Saída da PJ e entrada pessoal ficam vinculadas.
+- Não é necessário lançar a receita novamente.
+- Correções são feitas na PJ e refletem na planilha pessoal (seção 4.6.1).
+- Transferências de caixinhas para o pessoal também geram entrada
+  correspondente; a linha de destino está em aberto (seção 5.9).
+
+---
+
+## 7. Configurações
+
+- Valor atual da hora dos Apontamentos.
+- Dia padrão de vencimento das despesas pessoais.
+- Preferência de tema claro/escuro (armazenada no navegador).
+
+---
+
+## 8. Regras transversais
+
+- Manter histórico das movimentações financeiras.
+- Evitar duplicidade nas integrações.
+- Preservar valores históricos quando configurações futuras forem alteradas.
+- Não excluir automaticamente apontamentos não faturados; eles permanecem
+  como histórico.
+- Lançamentos financeiros da PJ podem ser editados dentro do mesmo mês;
+  depois disso, a correção é por lançamento de ajuste (seção 4.6.1).
+- Nenhum saldo da PJ pode ficar negativo.
+
+---
+
+## 9. Decisões em aberto
+
+As pendências que travavam a primeira versão foram decididas em
+08/12/2026 (seções 3.5, 4.8, 5.9 e `arquitetura.md`). O contrato de
+comportamento está nas specs de `openspec/changes/mvp-financeiro-pj-pessoal`.
+
+### Ainda em aberto
+
+- **Backup:** pasta de destino, horário definitivo e rotina de teste de
+  restauração (ver `arquitetura.md`).
+- ~~**Saldo acumulado pessoal:** como deixar claro na tela que ele é uma
+  projeção (inclui despesas pendentes).~~ Resolvido: o Painel e a planilha
+  rotulam o saldo como projeção e o total das Contas aparece separado.
+
+### Fora da primeira versão
+
+- Importação da planilha Excel atual e exportação para CSV/Excel.
+- Recebimento parcial, retenções e pró-labore × lucros.
+- Status de recebimento das receitas pessoais, extrato pessoal e
+  separação entre previsto e pago.
+- Alertas (prazo do dia 5 da nota, mudança de valor/hora com mês aberto).
+- HTTPS e proxy reverso.
+
+---
+
+## 10. Histórico de decisões
+
+**08/12/2026 — versão 1.6** (revisão das decisões provisórias)
+
+- Aceitas as decisões provisórias da change OpenSpec
+  `mvp-financeiro-pj-pessoal` (design, D9), com três alterações:
+  - **Fechamento em ordem obrigatória;** só o último mês fechado pode ter o
+    fechamento cancelado (seção 3.5).
+  - **Planilha pessoal:** edição só no mês corrente, no anterior e nos
+    futuros (seção 5.9).
+  - **Linha com histórico bloqueado:** é encerrada a partir de um mês, não
+    apagada (seção 5.9).
+- As listas "A definir" das seções 3.5, 4.8 e 5.9 viraram "Decisões da
+  primeira versão"; a seção 9 foi reescrita.
+
+**08/12/2026 — versão 1.5**
+
+- **Início de uso:** sem saldos iniciais. O primeiro mês tem só
+  apontamentos; PJ, caixinhas e saldo acumulado pessoal começam em zero e
+  o ciclo começa com o primeiro faturamento recebido (seção 1).
+- **Saldo zerado no fim do mês:** é só orientação, sem bloqueio nem
+  validação no sistema. O usuário decide quanto deixar no principal
+  (seção 4.1).
+- **Despesas recorrentes:** geradas ao abrir o mês pela primeira vez ou
+  pelo botão "Gerar despesas do mês", sem duplicar; editar a recorrência
+  só afeta ocorrências ainda não geradas (seção 4.4).
+- **Mês fechado:** somente leitura (sem criar, editar ou excluir
+  apontamentos). O fechamento pode ser cancelado enquanto a nota fiscal
+  não for registrada (seção 3.4).
+
+**08/12/2026 — versão 1.4**
+
+- **Ciclo:** apontamentos de um mês → nota fiscal até o dia 5 do mês
+  seguinte → pagamento previsto para o dia 15 do mês seguinte (seções 1,
+  3.4 e 4.3).
+- **PJ sem fechamento mensal:** a regra do fechamento financeiro da PJ
+  (versão 1.3) foi removida. Despesas pendentes não bloqueiam nada
+  (seções 3.4, 4.1 e 4.4).
+- **Recebimento:** o faturamento só entra no saldo quando o usuário
+  confirma o recebimento; após o dia 15 sem confirmação aparece como
+  atrasado. No MVP o recebimento é sempre integral (seção 4.3).
+- **Saldos:** nem o principal nem as caixinhas podem ficar negativos
+  (seções 4.1, 4.4 e 4.6).
+- **Correção:** lançamentos da PJ são editáveis no mesmo mês, com
+  recálculo; depois, só por lançamento de ajuste vinculado (seção 4.6.1).
+  Substitui a regra de estorno da seção 8.
+- **Linha Salário:** transferências da PJ somam na linha Salário, sem
+  edição manual e sem valor recorrente (seções 5.5 e 6.2). Resolve a
+  inconsistência entre 4.6 e 6.2.
+
+**08/12/2026 — versão 1.3**
+
+- **Finanças pessoais:** uma única planilha compartilhada por todos os
+  usuários com acesso ao módulo; dados sem dono por usuário (seção 5.1).
+- **Fechamentos separados:** o fechamento dos Apontamentos depende só dos
+  apontamentos e libera a nota fiscal mesmo com despesa PJ pendente. As
+  despesas pendentes bloqueiam apenas o fechamento financeiro da PJ
+  (seções 3.4, 4.1 e 4.4).
+- **Receitas da PJ:** a receita normal é somente o faturamento dos
+  Apontamentos; "Outras receitas" continua existindo para exceções de uso
+  raro (seção 4.3).
+
+**08/12/2026 — versão 1.2** (revisão de falhas e gaps)
+
+- Removido de "em aberto" o bloqueio de apontamentos em mês fechado, já
+  decidido na seção 3.4.
+- A pendência "trava na confirmação ou na emissão" foi reformulada: a 3.4
+  já trava apontamentos na confirmação; o que fica em aberto é como
+  cancelar ou reabrir a confirmação.
+- Removido de "em aberto" o arredondamento, já definido na seção 3.3 e no
+  `arquitetura.md`.
+- Marcadas as inconsistências entre 4.6 × 6.2, 5.1 × 5.3 e 5.2 × 8, sem
+  decidir qual regra vale.
+- Adicionadas as falhas e lacunas da revisão nas seções 3.5, 4.8, 5.9 e 9,
+  com prioridade de decisão. Nenhuma regra nova foi aprovada.
+- Corrigida a numeração da versão: o cabeçalho dizia 1.0 enquanto o
+  histórico já registrava a 1.1.
+
+**05/12/2026 — versão 1.1** (herdada do documento original)
+
+- **Despesas:** nenhuma despesa pode permanecer `Pendente` no fechamento do
+  mês; deve estar `Pago` ou `Cancelado`.
+- **Faturamento:** existe um único faturamento por mês de competência. `OK`
+  apenas marca o apontamento como faturável; o faturamento nasce no
+  fechamento mensal.
+- **Apontamentos:** não há apontamentos incluídos no mês depois do
+  fechamento. `Com Erro` no fechamento é excluído do faturamento.
+  `Pendente` e `Lançado` bloqueiam o fechamento; a saída é resolver para
+  `OK` ou marcar `Com Erro`.
+- **Valor/hora:** aplica-se o valor vigente no momento do faturamento,
+  único para todos os apontamentos `OK` do mês.
+- **Nota fiscal:** a informação do valor para emissão parte de Apontamentos
+  e é recebida por Finanças PJ; o faturamento confirma o valor da nota
+  emitida pelo contador.
+
+---
+
+## 11. Princípios do MVP
+
+- Priorizar simplicidade e uso real.
+- Não implementar regras complexas antes de serem necessárias.
+- Não excluir automaticamente apontamentos não faturados.
+- Manter histórico das movimentações financeiras.
+- Evitar duplicidade nas integrações.
+- Preservar valores históricos quando configurações futuras forem
+  alteradas.
+- Não implementar auditoria completa, integração bancária, e-mail ou
+  automações externas no MVP, salvo decisão posterior.
