@@ -9,7 +9,7 @@ import { exigir } from "@/lib/sessao";
 import { despesasDoMes } from "@/modulos/financas-pessoais/servico";
 import { acaoPago, acaoValor } from "../acoes";
 
-export const metadata: Metadata = { title: "Despesas do mês" };
+export const metadata: Metadata = { title: "Mês" };
 
 const STATUS = { PAGO: ["Pago", "success"], PENDENTE: ["Pendente", "warning"], VENCIDO: ["Vencido", "destructive"] } as const;
 
@@ -26,13 +26,13 @@ export default async function DespesasPessoais({ searchParams }: PageProps<"/pes
   return (
     <div className="grid grid-cols-1 gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <PageTitle>Despesas do mês</PageTitle>
+        <PageTitle>Mês</PageTitle>
         <SeletorMes m={m} base="/pessoal/despesas" />
       </div>
       <p className="text-sm text-muted-foreground">
-        Somente despesas. Para criar linhas, definir valor padrão ou lançar receitas, use a{" "}
+        Aqui você edita as despesas do mês selecionado. Receitas, cadastro de linhas e valor padrão continuam em{" "}
         <a href="/pessoal/planilha" className="text-primary hover:underline">
-          Planilha anual
+          Anual
         </a>
         .
         {!editavel && " Este mês está fora da janela de edição e aparece somente para leitura."}

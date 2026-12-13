@@ -138,9 +138,31 @@ export async function resumoFechamento(db: DbOuTx, m: AnoMes) {
   const comErro = aps.filter((a) => a.status === "COM_ERRO");
   const minutos = ok.reduce((s, a) => s + a.minutos, 0);
   const porChamado = agruparPorChamado(ok);
+  const porStatus: Record<StatusApontamento, { minutos: number; apontamentos: number }> = {
+    PENDENTE: { minutos: 0, apontamentos: 0 },
+    LANCADO: { minutos: 0, apontamentos: 0 },
+    OK: { minutos: 0, apontamentos: 0 },
+    COM_ERRO: { minutos: 0, apontamentos: 0 },
+  };
+  for (const a of aps) {
+    porStatus[a.status].minutos += a.minutos;
+    porStatus[a.status].apontamentos += 1;
+  }
   const valorHora = config.valorHora ? dec(config.valorHora) : null;
   const valor = valorHora ? arred2(dec(minutos).times(valorHora).div(60)) : null;
-  return { total: aps.length, pendentes, ok, comErro, minutos, porChamado, valorHora, valor, fechado, anterioresAbertos };
+  return {
+    total: aps.length,
+    pendentes,
+    ok,
+    comErro,
+    minutos,
+    porStatus,
+    porChamado,
+    valorHora,
+    valor,
+    fechado,
+    anterioresAbertos,
+  };
 }
 
 type ResumoChamado = { numeroChamado: string | null; apontamentos: number; minutos: number };

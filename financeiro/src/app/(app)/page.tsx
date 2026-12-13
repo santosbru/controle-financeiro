@@ -7,7 +7,7 @@ import { modulosPermitidos } from "@/modulos/auth/regras";
 const DESCRICAO: Record<string, string> = {
   apontamentos: "Horas trabalhadas, status e fechamento do mês.",
   "financas-pj": "Faturamentos, despesas, caixinhas e extrato da PJ.",
-  "financas-pessoais": "Planilha anual compartilhada de despesas e receitas.",
+  "financas-pessoais": "Controle de despesas e receitas, com visão anual e mensal.",
 };
 const ICONE = { apontamentos: Clock, "financas-pj": Wallet, "financas-pessoais": PiggyBank };
 

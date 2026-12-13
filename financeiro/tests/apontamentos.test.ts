@@ -136,6 +136,38 @@ describe("fechamento mensal", () => {
     ]);
   });
 
+  it("resume minutos e apontamentos de todos os status", async () => {
+    await salvarValorHora(db, "100", 1);
+    const ok1 = await ap(1, "08:00", "11:00"); // 180
+    const ok2 = await ap(2, "08:00", "11:00"); // 180
+    const lancado = await ap(4, "08:00", "09:00"); // 60
+    const erro = await ap(5, "08:00", "08:30"); // 30
+    await ap(3, "08:00", "10:00"); // pendente: 120
+    for (const a of [ok1, ok2]) await mudarStatus(db, a.id, "OK", null, ctx);
+    await mudarStatus(db, lancado.id, "LANCADO", null, ctx);
+    await mudarStatus(db, erro.id, "COM_ERRO", "Recusado", ctx);
+
+    const r = await resumoFechamento(db, MAR);
+    expect(r.porStatus).toEqual({
+      PENDENTE: { minutos: 120, apontamentos: 1 },
+      LANCADO: { minutos: 60, apontamentos: 1 },
+      OK: { minutos: 360, apontamentos: 2 },
+      COM_ERRO: { minutos: 30, apontamentos: 1 },
+    });
+    expect(r.minutos).toBe(360);
+    expect(r.valor?.toFixed(2)).toBe("600.00");
+  });
+
+  it("zera os totais por status em mês sem apontamentos", async () => {
+    const r = await resumoFechamento(db, { ano: 2027, mes: 5 });
+    expect(r.porStatus).toEqual({
+      PENDENTE: { minutos: 0, apontamentos: 0 },
+      LANCADO: { minutos: 0, apontamentos: 0 },
+      OK: { minutos: 0, apontamentos: 0 },
+      COM_ERRO: { minutos: 0, apontamentos: 0 },
+    });
+  });
+
   it("agrupa apontamentos antigos sem chamado como Sem chamado", async () => {
     const a = await ap(5, "08:00", "10:00", 3, "12345"); // 120
     const legado = await db.apontamento.create({

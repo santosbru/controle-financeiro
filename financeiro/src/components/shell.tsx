@@ -25,9 +25,9 @@ const SUBMENU_PJ = [
 
 const SUBMENU_PESSOAL = [
   { href: "/pessoal", nome: "Painel" },
-  { href: "/pessoal/despesas", nome: "Despesas do mês" },
+  { href: "/pessoal/despesas", nome: "Mês" },
   { href: "/pessoal/contas", nome: "Contas" },
-  { href: "/pessoal/planilha", nome: "Planilha anual" },
+  { href: "/pessoal/planilha", nome: "Anual" },
 ];
 
 export function Shell({

@@ -7,7 +7,7 @@ import { formatarBRL } from "@/lib/dinheiro";
 import { exigir } from "@/lib/sessao";
 import { painelPessoal } from "@/modulos/financas-pessoais/servico";
 
-export const metadata: Metadata = { title: "Finanças pessoais" };
+export const metadata: Metadata = { title: "Painel" };
 
 const STATUS = {
   PAGO: ["Pago", "success"],
@@ -21,12 +21,13 @@ export default async function PainelPessoal() {
   const p = await painelPessoal(getDb(), { usuarioId: u.id, agora });
   const mes = nomeMes(p.mes);
   const contas = p.contas.filter((c) => c.ativa);
+  const contasVisiveis = contas.slice(0, 5);
   const linkMes = `/pessoal/despesas?ano=${p.mes.ano}&mes=${p.mes.mes}`;
 
   return (
     <div className="grid grid-cols-1 gap-4">
-      <PageTitle>Finanças pessoais</PageTitle>
-      <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
+      <PageTitle>Painel</PageTitle>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <div className="text-sm text-muted-foreground">Despesas de {mes}</div>
           <div className="tabular text-2xl font-semibold">{formatarBRL(p.totalDespesas)}</div>
@@ -42,10 +43,6 @@ export default async function PainelPessoal() {
         <Card>
           <div className="text-sm text-muted-foreground">Saldo acumulado (projeção)</div>
           <div className="tabular text-2xl font-semibold">{formatarBRL(p.saldoAcumulado)}</div>
-        </Card>
-        <Card>
-          <div className="text-sm text-muted-foreground">Guardado nas Contas</div>
-          <div className="tabular text-2xl font-semibold">{formatarBRL(p.totalNasContas)}</div>
         </Card>
       </div>
 
@@ -69,10 +66,11 @@ export default async function PainelPessoal() {
         </Card>
 
         <Card>
-          <CardTitle>Contas</CardTitle>
+          <CardTitle>Guardado nas Contas</CardTitle>
+          <div className="tabular text-2xl font-semibold">{formatarBRL(p.totalNasContas)}</div>
           {contas.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma Conta ativa cadastrada.</p>}
           <ul className="grid gap-1 text-sm">
-            {contas.map((c) => (
+            {contasVisiveis.map((c) => (
               <li key={c.id} className="flex justify-between gap-2">
                 <Link href="/pessoal/contas" className="hover:underline">
                   {c.nome}
@@ -81,9 +79,16 @@ export default async function PainelPessoal() {
               </li>
             ))}
           </ul>
-          <Link href="/pessoal/contas" className="mt-3 inline-block text-sm text-primary hover:underline">
-            Gerenciar Contas
-          </Link>
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <Link href="/pessoal/contas" className="text-primary hover:underline">
+              Gerenciar Contas
+            </Link>
+            {contas.length > contasVisiveis.length && (
+              <Link href="/pessoal/contas" className="text-primary hover:underline">
+                Ver todas ({contas.length})
+              </Link>
+            )}
+          </div>
         </Card>
 
         <Card>
@@ -99,7 +104,7 @@ export default async function PainelPessoal() {
             </div>
           </div>
           <Link href={linkMes} className="mt-3 inline-block text-sm text-primary hover:underline">
-            Ver Despesas do mês
+            Ver Mês
           </Link>
         </Card>
       </div>

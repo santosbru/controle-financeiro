@@ -9,10 +9,18 @@ import { formatarDuracao, formatarHora } from "@/lib/horas";
 import { exigir } from "@/lib/sessao";
 import { listarMes, resumoFechamento, STATUS_LABEL } from "@/modulos/apontamentos/servico";
 import { acaoCancelarFechamento, acaoCriar, acaoEditar, acaoExcluir, acaoFechar, acaoStatus } from "./acoes";
+import { OcultarValores } from "./ocultar-valores";
 
 export const metadata: Metadata = { title: "Apontamentos" };
 
 const COR = { PENDENTE: "warning", LANCADO: "primary", OK: "success", COM_ERRO: "destructive" } as const;
+
+const RESUMO_STATUS = [
+  { chave: "OK", rotulo: "Horas OK" },
+  { chave: "PENDENTE", rotulo: "Pendentes" },
+  { chave: "LANCADO", rotulo: "Lançadas" },
+  { chave: "COM_ERRO", rotulo: "Com Erro" },
+] as const;
 
 export default async function Apontamentos({ searchParams }: PageProps<"/apontamentos">) {
   await exigir("apontamentos");
@@ -163,10 +171,30 @@ export default async function Apontamentos({ searchParams }: PageProps<"/apontam
       <Card>
         <CardTitle>Fechamento de {nomeMes(m)}</CardTitle>
         <div className="grid gap-1 text-sm">
-          <div>
-            Horas OK: <strong className="tabular">{formatarDuracao(r.minutos)}</strong> · Valor/hora:{" "}
-            <strong>{r.valorHora ? formatarBRL(r.valorHora) : "não definido"}</strong> · Valor do faturamento:{" "}
-            <strong>{r.valor ? formatarBRL(r.valor) : "—"}</strong>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {RESUMO_STATUS.map((s, i) => {
+              const t = r.porStatus[s.chave];
+              return (
+                <span key={s.chave} className="inline-flex items-center gap-x-2">
+                  {i > 0 && (
+                    <span aria-hidden className="text-muted-foreground">
+                      ·
+                    </span>
+                  )}
+                  <span>
+                    {s.rotulo}: <strong className="tabular">{formatarDuracao(t.minutos)}</strong>{" "}
+                    <span className="tabular text-muted-foreground">({t.apontamentos})</span>
+                  </span>
+                </span>
+              );
+            })}
+            <span aria-hidden className="text-muted-foreground">
+              ·
+            </span>
+            <OcultarValores
+              valorHora={r.valorHora ? formatarBRL(r.valorHora) : "não definido"}
+              valor={r.valor ? formatarBRL(r.valor) : "—"}
+            />
           </div>
           {r.comErro.length > 0 && (
             <div className="text-muted-foreground">{r.comErro.length} apontamento(s) Com Erro não entram no faturamento.</div>

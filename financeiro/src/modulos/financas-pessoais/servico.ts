@@ -289,7 +289,7 @@ async function saldoAnterior(db: DbOuTx, ano: number): Promise<Decimal> {
   return saldo;
 }
 
-/** Planilha anual: linhas por grupo com as 12 células, totais, resultado e saldo acumulado. */
+/** Tela Anual: linhas por grupo com as 12 células, totais, resultado e saldo acumulado. */
 export async function planilhaDoAno(db: DbOuTx, ano: number, ctx: Ctx) {
   await garantirLinhaSalario(db);
   // Anos além do alcance já materializado recebem o valor padrão nos meses vazios.
@@ -411,7 +411,7 @@ function despesasDoMesDe(p: Planilha, m: AnoMes): DespesaDoMes[] {
     });
 }
 
-/** Despesas com valor no mês, com vencimento e status, para a aba Despesas do mês. */
+/** Despesas com valor no mês, com vencimento e status, para a tela Mês. */
 export async function despesasDoMes(db: DbOuTx, m: AnoMes, ctx: Ctx) {
   return despesasDoMesDe(await planilhaDoAno(db, m.ano, ctx), m);
 }

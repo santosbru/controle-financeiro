@@ -343,8 +343,8 @@ Decididas em 08/12/2026:
 
 ### 5.1 Visão anual em formato de planilha
 
-- O módulo tem quatro telas: Painel (`/pessoal`), Despesas do mês
-  (`/pessoal/despesas`), Contas (`/pessoal/contas`) e Planilha anual
+- O módulo tem quatro telas: Painel (`/pessoal`), Mês
+  (`/pessoal/despesas`), Contas (`/pessoal/contas`) e Anual
   (`/pessoal/planilha`), com submenu no mesmo padrão da PJ.
 - Existe **uma única planilha pessoal, compartilhada** por todos os
   usuários com acesso ao módulo. Os dados não têm dono por usuário, e as
@@ -477,14 +477,16 @@ Decididas em 08/12/2026:
 
 ### 5.10 Painel
 
-- Mostra o mês corrente com cinco cartões: despesas, receitas, resultado,
-  saldo acumulado (projeção) e total guardado nas Contas.
+- Mostra o mês corrente com quatro totais: despesas, receitas, resultado e
+  saldo acumulado (projeção).
+- Exibe o cartão único **Guardado nas Contas** com o total guardado e o
+  saldo de cada Conta ativa, o atalho **Gerenciar Contas** e, quando houver
+  mais de cinco Contas, **Ver todas**.
 - Lista as despesas pendentes vencidas ou que vencem em até 5 dias.
-- Lista as Contas ativas com saldo.
 - Resume as despesas do mês em pagas e pendentes (valor e quantidade).
 - O total das Contas aparece separado do saldo acumulado.
 
-### 5.11 Despesas do mês
+### 5.11 Mês
 
 - Lista somente despesas com valor no mês selecionado.
 - Mostra vencimento, Tipo/Origem, valor e status (Pago, Pendente ou
@@ -492,7 +494,7 @@ Decididas em 08/12/2026:
 - Permite marcar/desmarcar o pagamento e editar o valor daquele mês.
 - Meses fora da janela de edição ficam somente para leitura.
 - Criar linhas, definir valor padrão e lançar receitas continuam na
-  Planilha anual.
+  tela Anual.
 
 ### 5.12 Contas pessoais (reservas)
 

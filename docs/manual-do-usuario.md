@@ -14,7 +14,7 @@ O sistema reúne três módulos, que funcionam em sequência:
 |---|---|
 | **Apontamentos** | Registrar as horas trabalhadas e acompanhar se foram lançadas e aprovadas no site externo. |
 | **Finanças PJ** | Controlar o dinheiro da empresa: faturamento, despesas, caixinhas (reservas) e transferências. |
-| **Finanças pessoais** | Painel, Despesas do mês, Contas e Planilha anual pessoal. |
+| **Finanças pessoais** | Painel, Mês, Contas e Anual. |
 
 ### 1.1 O ciclo do mês
 
@@ -182,11 +182,14 @@ recusado.
 Passo a passo:
 
 1. Abra **Apontamentos** e escolha o mês.
-2. No quadro **Fechamento**, confira o total de horas `OK`, o valor da hora
-   e o valor do faturamento (arredondado uma vez, com 2 casas). O quadro
-   mostra ainda as horas por chamado (quantidade de apontamentos e total de
-   cada chamado `OK`) e também lista o que impede o fechamento (pendentes,
-   mês anterior aberto, valor da hora não definido).
+2. No quadro **Fechamento**, confira as horas e a quantidade de apontamentos
+   de cada status: `OK`, `Pendente`, `Lançado` e `Com Erro`. Só as horas `OK`
+   entram no faturamento. O valor da hora e o valor do faturamento (arredondado
+   uma vez, com 2 casas) começam **ocultos** como `R$ ****`; clique no ícone de
+   olho para mostrá-los e clique de novo para ocultar. O quadro mostra ainda as
+   horas por chamado (quantidade de apontamentos e total de cada chamado `OK`)
+   e também lista o que impede o fechamento (pendentes, mês anterior aberto,
+   valor da hora não definido).
 3. Clique em **Fechar mês** e confirme na mensagem que mostra o valor.
 5. O faturamento aparece em **Finanças PJ** como `Aguardando pagamento`.
 
@@ -405,13 +408,15 @@ acesso ao módulo:
 | Tela | O que mostra |
 |---|---|
 | **Painel** | Resumo do mês corrente, alertas de vencimento e Contas. |
-| **Despesas do mês** | Somente as despesas do mês, com pagamento e valor. |
+| **Mês** | Somente as despesas do mês, com pagamento e valor. |
 | **Contas** | Reservas pessoais com saldo e histórico. |
-| **Planilha anual** | A planilha completa, com despesas e receitas do ano. |
+| **Anual** | A visão completa, com despesas e receitas do ano. |
 
-### 7.1 A planilha anual
+### 7.1 A tela Anual
 
-- A planilha fica na aba **Planilha anual** (`/pessoal/planilha`).
+- A visão anual fica na aba **Anual** (`/pessoal/planilha`).
+- A tela mostra o ano inteiro; para o trabalho diário de despesas e
+  pagamentos, use a aba **Mês**.
 - Existe **uma planilha só, compartilhada** por todos com acesso ao módulo.
 - Cada ano tem sua própria visão, de janeiro a dezembro.
 
@@ -483,7 +488,7 @@ Cada despesa tem um status separado em cada mês:
 
 - O status aparece na própria planilha, junto do valor (quadradinho
   verde = pago; valor e borda vermelhos = vencido).
-- Também dá para marcar e desmarcar o pagamento na aba **Despesas do mês**
+- Também dá para marcar e desmarcar o pagamento na aba **Mês**
   (seção 7.9).
 - Só é possível marcar pagamento em meses com valor preenchido.
 - A despesa **conta no total do mês mesmo pendente**.
@@ -515,21 +520,24 @@ dia do mês.
 
 O Painel é a primeira tela de Finanças pessoais e resume o **mês corrente**:
 
-- **Cinco cartões:** despesas do mês, receitas do mês, resultado, saldo
-  acumulado (projeção) e **guardado nas Contas**.
+- **Quatro totais:** despesas do mês, receitas do mês, resultado e saldo
+  acumulado (projeção).
+- **Guardado nas Contas:** cartão único com o total e o saldo de cada Conta
+  ativa, o atalho **Gerenciar Contas** e, quando há mais de cinco Contas,
+  **Ver todas**.
 - **Alertas:** despesas pendentes vencidas ou que vencem em até 5 dias.
-  Clique em uma delas para abrir as Despesas do mês.
-- **Contas:** nome e saldo de cada Conta ativa, com atalho para gerenciar.
+  Clique em uma delas para abrir a aba **Mês**.
 - **Pago × pendente:** quanto das despesas do mês já foi pago e quanto
   ainda está pendente.
 
-O total guardado nas Contas aparece **separado** do saldo acumulado: guardar
-dinheiro em uma Conta não muda o resultado nem a projeção da planilha.
+O cartão **Guardado nas Contas** aparece **separado** do saldo acumulado:
+guardar dinheiro em uma Conta não muda o resultado nem a projeção da
+planilha.
 
-### 7.9 Despesas do mês
+### 7.9 Mês
 
-A aba **Despesas do mês** lista somente as despesas com valor no mês
-escolhido, com vencimento, Tipo/Origem, valor e status:
+A aba **Mês** lista somente as despesas com valor no mês escolhido, com
+vencimento, Tipo/Origem, valor e status:
 
 - Use as setas para navegar entre os meses.
 - Em cada despesa você pode **alterar o valor daquele mês** e **marcar ou
@@ -537,7 +545,7 @@ escolhido, com vencimento, Tipo/Origem, valor e status:
 - Meses fora da janela de edição (seção 7.2) aparecem **somente para
   leitura**.
 - Criar linhas, definir valor padrão e lançar receitas continuam na
-  **Planilha anual**.
+  **Anual**.
 
 ### 7.10 Contas (reservas pessoais)
 
@@ -560,8 +568,8 @@ histórico próprio.
   - Conta inativa não recebe Guardar nem Resgatar; para voltar a usar,
     marque **Ativa**.
 - Guardar ou resgatar **não altera** o resultado nem o saldo acumulado da
-  planilha. Por isso o Painel mostra o total nas Contas em um cartão
-  separado.
+  planilha. Por isso o Painel mostra o total nas Contas no cartão
+  **Guardado nas Contas**, separado do saldo acumulado.
 
 ---
 
@@ -637,3 +645,5 @@ Não na primeira versão.
 | **Competência** | Mês ao qual um valor pertence (para despesas da PJ, o mês do vencimento). |
 | **Conta pessoal** | Reserva pessoal com saldo e histórico próprios; o dinheiro guardado não entra no saldo acumulado da planilha. |
 | **Saldo acumulado** | Soma dos resultados mensais da planilha pessoal; é uma projeção. |
+| **Anual** | Tela de Finanças pessoais com a visão do ano inteiro; receitas, cadastro de linhas e valor padrão ficam aqui. |
+| **Mês** | Tela de Finanças pessoais para o trabalho diário: edita as despesas e os pagamentos do mês selecionado. |

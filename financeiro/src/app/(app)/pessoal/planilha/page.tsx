@@ -22,7 +22,7 @@ import {
 } from "../acoes";
 import { Celula, type DadosCelula } from "../celula";
 
-export const metadata: Metadata = { title: "Finanças pessoais" };
+export const metadata: Metadata = { title: "Anual" };
 
 type Planilha = Awaited<ReturnType<typeof planilhaDoAno>>;
 type Linha = Planilha["despesas"][number];
@@ -246,9 +246,16 @@ export default async function Pessoal({ searchParams }: PageProps<"/pessoal/plan
   return (
     <div className="grid grid-cols-1 gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <PageTitle>Finanças pessoais</PageTitle>
+        <PageTitle>Anual</PageTitle>
         <SeletorAno ano={ano} base="/pessoal/planilha" />
       </div>
+      <p className="text-sm text-muted-foreground">
+        Visão do ano inteiro. Para o trabalho diário de despesas e pagamentos, use{" "}
+        <Link href={`/pessoal/despesas?ano=${ano}&mes=${mesSel}`} className="text-primary hover:underline">
+          Mês
+        </Link>
+        .
+      </p>
       <p className="text-sm text-muted-foreground">
         Editáveis: {nomeMes(p.inicioJanela)} em diante. Valores em itálico vieram do valor padrão. Saldo anterior a janeiro:{" "}
         <strong className="tabular">{formatarBRL(p.saldoInicial)}</strong>. Percentuais referentes a{" "}
