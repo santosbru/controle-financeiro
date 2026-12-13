@@ -30,6 +30,10 @@ export type LinhaPessoalAvgAggregateOutputType = {
   id: number | null
   ordem: number | null
   valorPadrao: runtime.Decimal | null
+  inicioAno: number | null
+  inicioMes: number | null
+  fimAno: number | null
+  fimMes: number | null
   diaVencimento: number | null
   encerradaAno: number | null
   encerradaMes: number | null
@@ -41,6 +45,10 @@ export type LinhaPessoalSumAggregateOutputType = {
   id: number | null
   ordem: number | null
   valorPadrao: runtime.Decimal | null
+  inicioAno: number | null
+  inicioMes: number | null
+  fimAno: number | null
+  fimMes: number | null
   diaVencimento: number | null
   encerradaAno: number | null
   encerradaMes: number | null
@@ -55,6 +63,10 @@ export type LinhaPessoalMinAggregateOutputType = {
   descricao: string | null
   ordem: number | null
   valorPadrao: runtime.Decimal | null
+  inicioAno: number | null
+  inicioMes: number | null
+  fimAno: number | null
+  fimMes: number | null
   diaVencimento: number | null
   sistema: string | null
   encerradaAno: number | null
@@ -72,6 +84,10 @@ export type LinhaPessoalMaxAggregateOutputType = {
   descricao: string | null
   ordem: number | null
   valorPadrao: runtime.Decimal | null
+  inicioAno: number | null
+  inicioMes: number | null
+  fimAno: number | null
+  fimMes: number | null
   diaVencimento: number | null
   sistema: string | null
   encerradaAno: number | null
@@ -89,6 +105,10 @@ export type LinhaPessoalCountAggregateOutputType = {
   descricao: number
   ordem: number
   valorPadrao: number
+  inicioAno: number
+  inicioMes: number
+  fimAno: number
+  fimMes: number
   diaVencimento: number
   sistema: number
   encerradaAno: number
@@ -105,6 +125,10 @@ export type LinhaPessoalAvgAggregateInputType = {
   id?: true
   ordem?: true
   valorPadrao?: true
+  inicioAno?: true
+  inicioMes?: true
+  fimAno?: true
+  fimMes?: true
   diaVencimento?: true
   encerradaAno?: true
   encerradaMes?: true
@@ -116,6 +140,10 @@ export type LinhaPessoalSumAggregateInputType = {
   id?: true
   ordem?: true
   valorPadrao?: true
+  inicioAno?: true
+  inicioMes?: true
+  fimAno?: true
+  fimMes?: true
   diaVencimento?: true
   encerradaAno?: true
   encerradaMes?: true
@@ -130,6 +158,10 @@ export type LinhaPessoalMinAggregateInputType = {
   descricao?: true
   ordem?: true
   valorPadrao?: true
+  inicioAno?: true
+  inicioMes?: true
+  fimAno?: true
+  fimMes?: true
   diaVencimento?: true
   sistema?: true
   encerradaAno?: true
@@ -147,6 +179,10 @@ export type LinhaPessoalMaxAggregateInputType = {
   descricao?: true
   ordem?: true
   valorPadrao?: true
+  inicioAno?: true
+  inicioMes?: true
+  fimAno?: true
+  fimMes?: true
   diaVencimento?: true
   sistema?: true
   encerradaAno?: true
@@ -164,6 +200,10 @@ export type LinhaPessoalCountAggregateInputType = {
   descricao?: true
   ordem?: true
   valorPadrao?: true
+  inicioAno?: true
+  inicioMes?: true
+  fimAno?: true
+  fimMes?: true
   diaVencimento?: true
   sistema?: true
   encerradaAno?: true
@@ -268,6 +308,10 @@ export type LinhaPessoalGroupByOutputType = {
   descricao: string
   ordem: number
   valorPadrao: runtime.Decimal | null
+  inicioAno: number | null
+  inicioMes: number | null
+  fimAno: number | null
+  fimMes: number | null
   diaVencimento: number | null
   sistema: string | null
   encerradaAno: number | null
@@ -308,6 +352,10 @@ export type LinhaPessoalWhereInput = {
   descricao?: Prisma.StringFilter<"LinhaPessoal"> | string
   ordem?: Prisma.IntFilter<"LinhaPessoal"> | number
   valorPadrao?: Prisma.DecimalNullableFilter<"LinhaPessoal"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  inicioAno?: Prisma.IntNullableFilter<"LinhaPessoal"> | number | null
+  inicioMes?: Prisma.IntNullableFilter<"LinhaPessoal"> | number | null
+  fimAno?: Prisma.IntNullableFilter<"LinhaPessoal"> | number | null
+  fimMes?: Prisma.IntNullableFilter<"LinhaPessoal"> | number | null
   diaVencimento?: Prisma.IntNullableFilter<"LinhaPessoal"> | number | null
   sistema?: Prisma.StringNullableFilter<"LinhaPessoal"> | string | null
   encerradaAno?: Prisma.IntNullableFilter<"LinhaPessoal"> | number | null
@@ -326,6 +374,10 @@ export type LinhaPessoalOrderByWithRelationInput = {
   descricao?: Prisma.SortOrder
   ordem?: Prisma.SortOrder
   valorPadrao?: Prisma.SortOrderInput | Prisma.SortOrder
+  inicioAno?: Prisma.SortOrderInput | Prisma.SortOrder
+  inicioMes?: Prisma.SortOrderInput | Prisma.SortOrder
+  fimAno?: Prisma.SortOrderInput | Prisma.SortOrder
+  fimMes?: Prisma.SortOrderInput | Prisma.SortOrder
   diaVencimento?: Prisma.SortOrderInput | Prisma.SortOrder
   sistema?: Prisma.SortOrderInput | Prisma.SortOrder
   encerradaAno?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -348,6 +400,10 @@ export type LinhaPessoalWhereUniqueInput = Prisma.AtLeast<{
   descricao?: Prisma.StringFilter<"LinhaPessoal"> | string
   ordem?: Prisma.IntFilter<"LinhaPessoal"> | number
   valorPadrao?: Prisma.DecimalNullableFilter<"LinhaPessoal"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  inicioAno?: Prisma.IntNullableFilter<"LinhaPessoal"> | number | null
+  inicioMes?: Prisma.IntNullableFilter<"LinhaPessoal"> | number | null
+  fimAno?: Prisma.IntNullableFilter<"LinhaPessoal"> | number | null
+  fimMes?: Prisma.IntNullableFilter<"LinhaPessoal"> | number | null
   diaVencimento?: Prisma.IntNullableFilter<"LinhaPessoal"> | number | null
   encerradaAno?: Prisma.IntNullableFilter<"LinhaPessoal"> | number | null
   encerradaMes?: Prisma.IntNullableFilter<"LinhaPessoal"> | number | null
@@ -365,6 +421,10 @@ export type LinhaPessoalOrderByWithAggregationInput = {
   descricao?: Prisma.SortOrder
   ordem?: Prisma.SortOrder
   valorPadrao?: Prisma.SortOrderInput | Prisma.SortOrder
+  inicioAno?: Prisma.SortOrderInput | Prisma.SortOrder
+  inicioMes?: Prisma.SortOrderInput | Prisma.SortOrder
+  fimAno?: Prisma.SortOrderInput | Prisma.SortOrder
+  fimMes?: Prisma.SortOrderInput | Prisma.SortOrder
   diaVencimento?: Prisma.SortOrderInput | Prisma.SortOrder
   sistema?: Prisma.SortOrderInput | Prisma.SortOrder
   encerradaAno?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -390,6 +450,10 @@ export type LinhaPessoalScalarWhereWithAggregatesInput = {
   descricao?: Prisma.StringWithAggregatesFilter<"LinhaPessoal"> | string
   ordem?: Prisma.IntWithAggregatesFilter<"LinhaPessoal"> | number
   valorPadrao?: Prisma.DecimalNullableWithAggregatesFilter<"LinhaPessoal"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  inicioAno?: Prisma.IntNullableWithAggregatesFilter<"LinhaPessoal"> | number | null
+  inicioMes?: Prisma.IntNullableWithAggregatesFilter<"LinhaPessoal"> | number | null
+  fimAno?: Prisma.IntNullableWithAggregatesFilter<"LinhaPessoal"> | number | null
+  fimMes?: Prisma.IntNullableWithAggregatesFilter<"LinhaPessoal"> | number | null
   diaVencimento?: Prisma.IntNullableWithAggregatesFilter<"LinhaPessoal"> | number | null
   sistema?: Prisma.StringNullableWithAggregatesFilter<"LinhaPessoal"> | string | null
   encerradaAno?: Prisma.IntNullableWithAggregatesFilter<"LinhaPessoal"> | number | null
@@ -406,6 +470,10 @@ export type LinhaPessoalCreateInput = {
   descricao: string
   ordem?: number
   valorPadrao?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  inicioAno?: number | null
+  inicioMes?: number | null
+  fimAno?: number | null
+  fimMes?: number | null
   diaVencimento?: number | null
   sistema?: string | null
   encerradaAno?: number | null
@@ -424,6 +492,10 @@ export type LinhaPessoalUncheckedCreateInput = {
   descricao: string
   ordem?: number
   valorPadrao?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  inicioAno?: number | null
+  inicioMes?: number | null
+  fimAno?: number | null
+  fimMes?: number | null
   diaVencimento?: number | null
   sistema?: string | null
   encerradaAno?: number | null
@@ -441,6 +513,10 @@ export type LinhaPessoalUpdateInput = {
   descricao?: Prisma.StringFieldUpdateOperationsInput | string
   ordem?: Prisma.IntFieldUpdateOperationsInput | number
   valorPadrao?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  inicioAno?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  inicioMes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  fimAno?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  fimMes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   diaVencimento?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sistema?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   encerradaAno?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -459,6 +535,10 @@ export type LinhaPessoalUncheckedUpdateInput = {
   descricao?: Prisma.StringFieldUpdateOperationsInput | string
   ordem?: Prisma.IntFieldUpdateOperationsInput | number
   valorPadrao?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  inicioAno?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  inicioMes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  fimAno?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  fimMes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   diaVencimento?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sistema?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   encerradaAno?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -477,6 +557,10 @@ export type LinhaPessoalCreateManyInput = {
   descricao: string
   ordem?: number
   valorPadrao?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  inicioAno?: number | null
+  inicioMes?: number | null
+  fimAno?: number | null
+  fimMes?: number | null
   diaVencimento?: number | null
   sistema?: string | null
   encerradaAno?: number | null
@@ -493,6 +577,10 @@ export type LinhaPessoalUpdateManyMutationInput = {
   descricao?: Prisma.StringFieldUpdateOperationsInput | string
   ordem?: Prisma.IntFieldUpdateOperationsInput | number
   valorPadrao?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  inicioAno?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  inicioMes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  fimAno?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  fimMes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   diaVencimento?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sistema?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   encerradaAno?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -510,6 +598,10 @@ export type LinhaPessoalUncheckedUpdateManyInput = {
   descricao?: Prisma.StringFieldUpdateOperationsInput | string
   ordem?: Prisma.IntFieldUpdateOperationsInput | number
   valorPadrao?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  inicioAno?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  inicioMes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  fimAno?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  fimMes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   diaVencimento?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sistema?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   encerradaAno?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -527,6 +619,10 @@ export type LinhaPessoalCountOrderByAggregateInput = {
   descricao?: Prisma.SortOrder
   ordem?: Prisma.SortOrder
   valorPadrao?: Prisma.SortOrder
+  inicioAno?: Prisma.SortOrder
+  inicioMes?: Prisma.SortOrder
+  fimAno?: Prisma.SortOrder
+  fimMes?: Prisma.SortOrder
   diaVencimento?: Prisma.SortOrder
   sistema?: Prisma.SortOrder
   encerradaAno?: Prisma.SortOrder
@@ -541,6 +637,10 @@ export type LinhaPessoalAvgOrderByAggregateInput = {
   id?: Prisma.SortOrder
   ordem?: Prisma.SortOrder
   valorPadrao?: Prisma.SortOrder
+  inicioAno?: Prisma.SortOrder
+  inicioMes?: Prisma.SortOrder
+  fimAno?: Prisma.SortOrder
+  fimMes?: Prisma.SortOrder
   diaVencimento?: Prisma.SortOrder
   encerradaAno?: Prisma.SortOrder
   encerradaMes?: Prisma.SortOrder
@@ -555,6 +655,10 @@ export type LinhaPessoalMaxOrderByAggregateInput = {
   descricao?: Prisma.SortOrder
   ordem?: Prisma.SortOrder
   valorPadrao?: Prisma.SortOrder
+  inicioAno?: Prisma.SortOrder
+  inicioMes?: Prisma.SortOrder
+  fimAno?: Prisma.SortOrder
+  fimMes?: Prisma.SortOrder
   diaVencimento?: Prisma.SortOrder
   sistema?: Prisma.SortOrder
   encerradaAno?: Prisma.SortOrder
@@ -572,6 +676,10 @@ export type LinhaPessoalMinOrderByAggregateInput = {
   descricao?: Prisma.SortOrder
   ordem?: Prisma.SortOrder
   valorPadrao?: Prisma.SortOrder
+  inicioAno?: Prisma.SortOrder
+  inicioMes?: Prisma.SortOrder
+  fimAno?: Prisma.SortOrder
+  fimMes?: Prisma.SortOrder
   diaVencimento?: Prisma.SortOrder
   sistema?: Prisma.SortOrder
   encerradaAno?: Prisma.SortOrder
@@ -586,6 +694,10 @@ export type LinhaPessoalSumOrderByAggregateInput = {
   id?: Prisma.SortOrder
   ordem?: Prisma.SortOrder
   valorPadrao?: Prisma.SortOrder
+  inicioAno?: Prisma.SortOrder
+  inicioMes?: Prisma.SortOrder
+  fimAno?: Prisma.SortOrder
+  fimMes?: Prisma.SortOrder
   diaVencimento?: Prisma.SortOrder
   encerradaAno?: Prisma.SortOrder
   encerradaMes?: Prisma.SortOrder
@@ -622,6 +734,10 @@ export type LinhaPessoalCreateWithoutValoresInput = {
   descricao: string
   ordem?: number
   valorPadrao?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  inicioAno?: number | null
+  inicioMes?: number | null
+  fimAno?: number | null
+  fimMes?: number | null
   diaVencimento?: number | null
   sistema?: string | null
   encerradaAno?: number | null
@@ -639,6 +755,10 @@ export type LinhaPessoalUncheckedCreateWithoutValoresInput = {
   descricao: string
   ordem?: number
   valorPadrao?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  inicioAno?: number | null
+  inicioMes?: number | null
+  fimAno?: number | null
+  fimMes?: number | null
   diaVencimento?: number | null
   sistema?: string | null
   encerradaAno?: number | null
@@ -671,6 +791,10 @@ export type LinhaPessoalUpdateWithoutValoresInput = {
   descricao?: Prisma.StringFieldUpdateOperationsInput | string
   ordem?: Prisma.IntFieldUpdateOperationsInput | number
   valorPadrao?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  inicioAno?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  inicioMes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  fimAno?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  fimMes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   diaVencimento?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sistema?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   encerradaAno?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -688,6 +812,10 @@ export type LinhaPessoalUncheckedUpdateWithoutValoresInput = {
   descricao?: Prisma.StringFieldUpdateOperationsInput | string
   ordem?: Prisma.IntFieldUpdateOperationsInput | number
   valorPadrao?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  inicioAno?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  inicioMes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  fimAno?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  fimMes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   diaVencimento?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sistema?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   encerradaAno?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -736,6 +864,10 @@ export type LinhaPessoalSelect<ExtArgs extends runtime.Types.Extensions.Internal
   descricao?: boolean
   ordem?: boolean
   valorPadrao?: boolean
+  inicioAno?: boolean
+  inicioMes?: boolean
+  fimAno?: boolean
+  fimMes?: boolean
   diaVencimento?: boolean
   sistema?: boolean
   encerradaAno?: boolean
@@ -755,6 +887,10 @@ export type LinhaPessoalSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   descricao?: boolean
   ordem?: boolean
   valorPadrao?: boolean
+  inicioAno?: boolean
+  inicioMes?: boolean
+  fimAno?: boolean
+  fimMes?: boolean
   diaVencimento?: boolean
   sistema?: boolean
   encerradaAno?: boolean
@@ -772,6 +908,10 @@ export type LinhaPessoalSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   descricao?: boolean
   ordem?: boolean
   valorPadrao?: boolean
+  inicioAno?: boolean
+  inicioMes?: boolean
+  fimAno?: boolean
+  fimMes?: boolean
   diaVencimento?: boolean
   sistema?: boolean
   encerradaAno?: boolean
@@ -789,6 +929,10 @@ export type LinhaPessoalSelectScalar = {
   descricao?: boolean
   ordem?: boolean
   valorPadrao?: boolean
+  inicioAno?: boolean
+  inicioMes?: boolean
+  fimAno?: boolean
+  fimMes?: boolean
   diaVencimento?: boolean
   sistema?: boolean
   encerradaAno?: boolean
@@ -799,7 +943,7 @@ export type LinhaPessoalSelectScalar = {
   updatedBy?: boolean
 }
 
-export type LinhaPessoalOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "grupo" | "tipoOrigem" | "descricao" | "ordem" | "valorPadrao" | "diaVencimento" | "sistema" | "encerradaAno" | "encerradaMes" | "createdAt" | "updatedAt" | "createdBy" | "updatedBy", ExtArgs["result"]["linhaPessoal"]>
+export type LinhaPessoalOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "grupo" | "tipoOrigem" | "descricao" | "ordem" | "valorPadrao" | "inicioAno" | "inicioMes" | "fimAno" | "fimMes" | "diaVencimento" | "sistema" | "encerradaAno" | "encerradaMes" | "createdAt" | "updatedAt" | "createdBy" | "updatedBy", ExtArgs["result"]["linhaPessoal"]>
 export type LinhaPessoalInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   valores?: boolean | Prisma.LinhaPessoal$valoresArgs<ExtArgs>
   _count?: boolean | Prisma.LinhaPessoalCountOutputTypeDefaultArgs<ExtArgs>
@@ -819,6 +963,10 @@ export type $LinhaPessoalPayload<ExtArgs extends runtime.Types.Extensions.Intern
     descricao: string
     ordem: number
     valorPadrao: runtime.Decimal | null
+    inicioAno: number | null
+    inicioMes: number | null
+    fimAno: number | null
+    fimMes: number | null
     diaVencimento: number | null
     sistema: string | null
     encerradaAno: number | null
@@ -1257,6 +1405,10 @@ export interface LinhaPessoalFieldRefs {
   readonly descricao: Prisma.FieldRef<"LinhaPessoal", 'String'>
   readonly ordem: Prisma.FieldRef<"LinhaPessoal", 'Int'>
   readonly valorPadrao: Prisma.FieldRef<"LinhaPessoal", 'Decimal'>
+  readonly inicioAno: Prisma.FieldRef<"LinhaPessoal", 'Int'>
+  readonly inicioMes: Prisma.FieldRef<"LinhaPessoal", 'Int'>
+  readonly fimAno: Prisma.FieldRef<"LinhaPessoal", 'Int'>
+  readonly fimMes: Prisma.FieldRef<"LinhaPessoal", 'Int'>
   readonly diaVencimento: Prisma.FieldRef<"LinhaPessoal", 'Int'>
   readonly sistema: Prisma.FieldRef<"LinhaPessoal", 'String'>
   readonly encerradaAno: Prisma.FieldRef<"LinhaPessoal", 'Int'>

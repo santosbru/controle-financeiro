@@ -4,7 +4,9 @@ import { dec } from "@/lib/dinheiro";
 import { obterPrincipal } from "@/modulos/financas-pj/contas";
 import { lancarOutraReceita, transferirParaPessoal } from "@/modulos/financas-pj/movimentos";
 import {
+  compromissosPessoais,
   criarLinha,
+  definirCompromisso,
   definirValor,
   definirValorPadrao,
   editarLinha,
@@ -12,6 +14,7 @@ import {
   excluirLinha,
   garantirLinhaSalario,
   marcarPago,
+  mesDoAno,
   mesEditavel,
   moverLinha,
   percentual,
@@ -113,6 +116,301 @@ describe("status, vencimento e percentual", () => {
   it("R$ 240 em R$ 6.000 = 4%", () => {
     expect(percentual(dec("240"), dec("6000"))).toBe("4%");
     expect(percentual(null, dec("6000"))).toBe("");
+  });
+});
+
+describe("compromissos: recorrência sem fim e parcelamento", () => {
+  it("recorrência começa no mês escolhido e continua sem fim", async () => {
+    const emJunho = { usuarioId: 1, agora: emSP("2027-06-10T10:00:00") };
+    const l = await criarLinha(
+      db,
+      {
+        grupo: "DESPESA",
+        tipoOrigem: "Casa",
+        descricao: "Internet",
+        diaVencimento: null,
+        inicio: { ano: 2027, mes: 6 },
+        fim: null,
+        valorPadrao: dec("50"),
+      },
+      emJunho,
+    );
+    const p = await planilhaDoAno(db, 2027, emJunho);
+    const linha = p.despesas.find((x) => x.id === l.id)!;
+    expect(linha.celulas.map((c) => c.valor?.toFixed(2) ?? null)).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+      "50.00",
+      "50.00",
+      "50.00",
+      "50.00",
+      "50.00",
+      "50.00",
+      "50.00",
+    ]);
+    const p28 = await planilhaDoAno(db, 2028, emJunho);
+    expect(p28.despesas.find((x) => x.id === l.id)!.celulas[11].valor?.toFixed(2)).toBe("50.00");
+  });
+
+  it("parcelamento preenche só do início ao fim e calcula total e restante", async () => {
+    const l = await criarLinha(
+      db,
+      {
+        grupo: "DESPESA",
+        tipoOrigem: "Casa",
+        descricao: "Celular",
+        diaVencimento: null,
+        inicio: { ano: 2027, mes: 3 },
+        fim: { ano: 2027, mes: 9 },
+        valorPadrao: dec("261"),
+      },
+      emMarco,
+    );
+    const p = await planilhaDoAno(db, 2027, emMarco);
+    const linha = p.despesas.find((x) => x.id === l.id)!;
+    expect(linha.celulas.map((c) => c.valor?.toFixed(2) ?? null)).toEqual([
+      null,
+      null,
+      "261.00",
+      "261.00",
+      "261.00",
+      "261.00",
+      "261.00",
+      "261.00",
+      "261.00",
+      null,
+      null,
+      null,
+    ]);
+    expect((await planilhaDoAno(db, 2028, emMarco)).despesas.find((x) => x.id === l.id)!.celulas[0].valor).toBeNull();
+
+    const c = await compromissosPessoais(db, emMarco);
+    const item = c.despesas.find((x) => x.linhaId === l.id)!;
+    expect(item.totalContratado.toFixed(2)).toBe("1827.00");
+    expect(item.restante.toFixed(2)).toBe("1827.00");
+    expect(item.situacao).toBe("ATIVO");
+  });
+
+  it("parcela paga sai do restante e fica congelada ao mudar o valor", async () => {
+    const l = await criarLinha(
+      db,
+      {
+        grupo: "DESPESA",
+        tipoOrigem: "Casa",
+        descricao: "TV",
+        diaVencimento: null,
+        inicio: { ano: 2027, mes: 3 },
+        fim: { ano: 2027, mes: 10 },
+        valorPadrao: dec("213"),
+      },
+      emMarco,
+    );
+    await marcarPago(db, l.id, { ano: 2027, mes: 3 }, true, emMarco);
+    let c = await compromissosPessoais(db, emMarco);
+    expect(c.despesas.find((x) => x.linhaId === l.id)!.restante.toFixed(2)).toBe("1491.00");
+
+    await definirCompromisso(
+      db,
+      l.id,
+      { valor: dec("300"), inicio: { ano: 2027, mes: 3 }, fim: { ano: 2027, mes: 10 } },
+      emMarco,
+    );
+    const p = await planilhaDoAno(db, 2027, emMarco);
+    const linha = p.despesas.find((x) => x.id === l.id)!;
+    expect(linha.celulas[2].valor?.toFixed(2)).toBe("213.00"); // março pago não muda
+    expect(linha.celulas[3].valor?.toFixed(2)).toBe("300.00");
+    c = await compromissosPessoais(db, emMarco);
+    expect(c.despesas.find((x) => x.linhaId === l.id)!.restante.toFixed(2)).toBe("2100.00");
+  });
+
+  it("alterar o fim retira os valores gerados depois do novo fim", async () => {
+    const l = await criarLinha(
+      db,
+      {
+        grupo: "DESPESA",
+        tipoOrigem: "Casa",
+        descricao: "TV",
+        diaVencimento: null,
+        inicio: { ano: 2027, mes: 3 },
+        fim: { ano: 2027, mes: 9 },
+        valorPadrao: dec("213"),
+      },
+      emMarco,
+    );
+    await definirCompromisso(
+      db,
+      l.id,
+      { valor: dec("213"), inicio: { ano: 2027, mes: 3 }, fim: { ano: 2027, mes: 6 } },
+      emMarco,
+    );
+    const p = await planilhaDoAno(db, 2027, emMarco);
+    expect(p.despesas.find((x) => x.id === l.id)!.celulas[6].valor).toBeNull();
+    expect(p.despesas.find((x) => x.id === l.id)!.celulas[5].valor?.toFixed(2)).toBe("213.00");
+  });
+
+  it("início antes da janela não preenche meses bloqueados", async () => {
+    const l = await criarLinha(
+      db,
+      {
+        grupo: "DESPESA",
+        tipoOrigem: "Casa",
+        descricao: "Notebook",
+        diaVencimento: null,
+        inicio: { ano: 2027, mes: 1 },
+        fim: { ano: 2027, mes: 9 },
+        valorPadrao: dec("100"),
+      },
+      emMarco,
+    );
+    const p = await planilhaDoAno(db, 2027, emMarco);
+    const linha = p.despesas.find((x) => x.id === l.id)!;
+    expect(linha.celulas[0].valor).toBeNull();
+    expect(linha.celulas[1].valor?.toFixed(2)).toBe("100.00");
+    expect(linha.celulas[2].valor?.toFixed(2)).toBe("100.00");
+  });
+
+  it("fim antes do início é recusado", async () => {
+    await expect(
+      criarLinha(
+        db,
+        {
+          grupo: "DESPESA",
+          tipoOrigem: "Casa",
+          descricao: "Erro",
+          diaVencimento: null,
+          inicio: { ano: 2027, mes: 9 },
+          fim: { ano: 2027, mes: 3 },
+          valorPadrao: dec("10"),
+        },
+        emMarco,
+      ),
+    ).rejects.toThrow(/anterior ao início/);
+  });
+
+  it("parcelamento encerrado continua na lista e não conta no restante", async () => {
+    const l = await criarLinha(
+      db,
+      {
+        grupo: "DESPESA",
+        tipoOrigem: "Casa",
+        descricao: "Sofá",
+        diaVencimento: null,
+        inicio: { ano: 2027, mes: 1 },
+        fim: { ano: 2027, mes: 3 },
+        valorPadrao: dec("100"),
+      },
+      { usuarioId: 1, agora: emSP("2027-01-10T10:00:00") },
+    );
+    const emMaio = { usuarioId: 1, agora: emSP("2027-05-10T10:00:00") };
+    const c = await compromissosPessoais(db, emMaio);
+    const item = c.despesas.find((x) => x.linhaId === l.id)!;
+    expect(item.situacao).toBe("ENCERRADO");
+    expect(item.restante.toFixed(2)).toBe("0.00");
+    expect(item.totalContratado.toFixed(2)).toBe("300.00");
+  });
+
+  it("divide compromisso recorrente mensal e dívida parcelada", async () => {
+    await criarLinha(
+      db,
+      {
+        grupo: "DESPESA",
+        tipoOrigem: "Casa",
+        descricao: "Internet",
+        diaVencimento: null,
+        inicio: { ano: 2027, mes: 3 },
+        valorPadrao: dec("120"),
+      },
+      emMarco,
+    );
+    await criarLinha(
+      db,
+      {
+        grupo: "DESPESA",
+        tipoOrigem: "Casa",
+        descricao: "Celular",
+        diaVencimento: null,
+        inicio: { ano: 2027, mes: 3 },
+        fim: { ano: 2027, mes: 10 },
+        valorPadrao: dec("200"),
+      },
+      emMarco,
+    );
+    const c = await compromissosPessoais(db, emMarco);
+    expect(c.totalRecorrenteMes.toFixed(2)).toBe("120.00");
+    expect(c.totalDividaRestante.toFixed(2)).toBe("1600.00");
+  });
+
+  it("linha sem compromisso aparece para configuração e não conta como recorrência", async () => {
+    const l = await despesa("Avulsa");
+    await definirValor(db, l.id, { ano: 2027, mes: 3 }, dec("50"), emMarco);
+    const c = await compromissosPessoais(db, emMarco);
+    const item = c.despesas.find((x) => x.linhaId === l.id)!;
+    expect(item.inicio).toBeNull();
+    expect(item.fim).toBeNull();
+    expect(item.valorPadrao).toBeNull();
+    expect(item.totalContratado.toFixed(2)).toBe("0.00");
+    expect(c.totalRecorrenteMes.toFixed(2)).toBe("0.00");
+  });
+
+  it("recorrência futura aparece mas não entra no total do mês corrente", async () => {
+    await criarLinha(
+      db,
+      {
+        grupo: "DESPESA",
+        tipoOrigem: "Casa",
+        descricao: "Academia",
+        diaVencimento: null,
+        inicio: { ano: 2027, mes: 6 },
+        valorPadrao: dec("90"),
+      },
+      emMarco,
+    );
+    const c = await compromissosPessoais(db, emMarco);
+    expect(c.despesas.find((x) => x.descricao === "Academia")!.situacao).toBe("ATIVO");
+    expect(c.totalRecorrenteMes.toFixed(2)).toBe("0.00");
+    expect((await compromissosPessoais(db, { usuarioId: 1, agora: emSP("2027-06-10T10:00:00") })).totalRecorrenteMes.toFixed(2)).toBe("90.00");
+  });
+});
+
+describe("visão do mês", () => {
+  it("lista despesas e receitas do mês com percentual e totais", async () => {
+    const aluguel = await despesa("Aluguel");
+    await definirValor(db, aluguel.id, { ano: 2027, mes: 3 }, dec("1000"), emMarco);
+    const semValor = await despesa("Sem valor");
+    const freela = await criarLinha(
+      db,
+      { grupo: "RECEITA", tipoOrigem: "Extra", descricao: "Freela", diaVencimento: null },
+      emMarco,
+    );
+    await definirValor(db, freela.id, { ano: 2027, mes: 3 }, dec("3000"), emMarco);
+    const mes = await mesDoAno(db, { ano: 2027, mes: 3 }, emMarco);
+    expect(mes.despesas.map((d) => d.descricao)).toContain("Aluguel");
+    expect(mes.despesas.map((d) => d.descricao)).toContain(semValor.descricao);
+    expect(mes.despesas.find((d) => d.descricao === "Aluguel")!.percentual).toBe("100%");
+    expect(mes.despesas.find((d) => d.descricao === "Sem valor")!.valor).toBeNull();
+    expect(mes.receitas.map((r) => r.descricao)).toContain("Freela");
+    expect(mes.totalDespesas.toFixed(2)).toBe("1000.00");
+    expect(mes.totalReceitas.toFixed(2)).toBe("3000.00");
+    expect(mes.resultado.toFixed(2)).toBe("2000.00");
+    expect(mes.editavel).toBe(true);
+  });
+
+  it("Salário aparece nas receitas e nos compromissos como sistema", async () => {
+    const ctx = { usuarioId: 1, agora: emSP("2027-04-26T10:00:00") };
+    await lancarOutraReceita(db, { descricao: "x", categoriaId: null, valor: dec("6000"), data: dataDb(2027, 4, 1) }, ctx);
+    const principal = await obterPrincipal(db);
+    await transferirParaPessoal(db, { origemId: principal.id, valor: dec("4000"), data: dataDb(2027, 4, 16) }, ctx);
+    const mes = await mesDoAno(db, { ano: 2027, mes: 4 }, ctx);
+    const salario = mes.receitas.find((r) => r.sistema === "SALARIO")!;
+    expect(salario.valor?.toFixed(2)).toBe("4000.00");
+    expect(salario.editavel).toBe(false);
+    const c = await compromissosPessoais(db, ctx);
+    const item = c.receitas.find((r) => r.sistema === "SALARIO")!;
+    expect(item.situacao).toBe("SISTEMA");
+    expect(item.valorMesAtual?.toFixed(2)).toBe("4000.00");
   });
 });
 

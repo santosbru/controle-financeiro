@@ -4,10 +4,10 @@ import { type AnoMes, nomeMes, somarMeses } from "@/lib/datas";
 import { buttonVariants } from "./ui";
 
 /** Navegação entre meses via ?ano=&mes= na URL. */
-export function SeletorMes({ m, base }: { m: AnoMes; base: string }) {
+export function SeletorMes({ m, base, aba }: { m: AnoMes; base: string; aba?: string }) {
   const ant = somarMeses(m, -1);
   const prox = somarMeses(m, 1);
-  const url = (x: AnoMes) => `${base}?ano=${x.ano}&mes=${x.mes}`;
+  const url = (x: AnoMes) => `${base}?ano=${x.ano}&mes=${x.mes}${aba ? `&aba=${aba}` : ""}`;
   return (
     <div className="flex items-center gap-1">
       <Link href={url(ant)} className={buttonVariants({ variant: "outline", size: "icon" })} aria-label="Mês anterior">
@@ -21,15 +21,16 @@ export function SeletorMes({ m, base }: { m: AnoMes; base: string }) {
   );
 }
 
-/** Navegação entre anos via ?ano=. */
-export function SeletorAno({ ano, base }: { ano: number; base: string }) {
+/** Navegação entre anos via ?ano=; `m` mantém o mês de referência ao trocar de ano. */
+export function SeletorAno({ ano, base, mes }: { ano: number; base: string; mes?: number }) {
+  const url = (a: number) => `${base}?ano=${a}${mes ? `&m=${mes}` : ""}`;
   return (
     <div className="flex items-center gap-1">
-      <Link href={`${base}?ano=${ano - 1}`} className={buttonVariants({ variant: "outline", size: "icon" })} aria-label="Ano anterior">
+      <Link href={url(ano - 1)} className={buttonVariants({ variant: "outline", size: "icon" })} aria-label="Ano anterior">
         <ChevronLeft className="h-4 w-4" />
       </Link>
       <span className="min-w-16 text-center font-medium">{ano}</span>
-      <Link href={`${base}?ano=${ano + 1}`} className={buttonVariants({ variant: "outline", size: "icon" })} aria-label="Próximo ano">
+      <Link href={url(ano + 1)} className={buttonVariants({ variant: "outline", size: "icon" })} aria-label="Próximo ano">
         <ChevronRight className="h-4 w-4" />
       </Link>
     </div>

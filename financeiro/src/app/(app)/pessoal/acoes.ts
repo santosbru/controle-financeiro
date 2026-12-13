@@ -1,11 +1,13 @@
 "use server";
 
 import { acao, int, intOuNull, txt } from "@/lib/acao";
-import { lerData } from "@/lib/datas";
+import { type AnoMes, lerData } from "@/lib/datas";
 import { lerValor, lerValorPositivo } from "@/lib/dinheiro";
+import { falhar } from "@/lib/erros";
 import type { GrupoPessoal, TipoMovimentacaoContaPessoal } from "@/generated/prisma/enums";
 import {
   criarLinha,
+  definirCompromisso,
   definirValor,
   definirValorPadrao,
   editarLinha,
@@ -26,6 +28,19 @@ import {
 
 const P = "financas-pessoais" as const;
 const mes = (fd: FormData) => ({ ano: int(fd, "ano"), mes: int(fd, "mes") });
+
+/** Lê "AAAA-MM" (input type=month); vazio devolve null. */
+function mesDoCampo(entrada: string, campo: string): AnoMes | null {
+  if (!entrada) return null;
+  const m = /^(\d{4})-(\d{2})$/.exec(entrada.trim());
+  if (!m) falhar(`${campo}: informe um mês válido.`);
+  const ano = Number(m[1]);
+  const mes = Number(m[2]);
+  if (!Number.isInteger(ano) || ano < 2000 || ano > 2100 || mes < 1 || mes > 12) {
+    falhar(`${campo}: informe um mês válido.`);
+  }
+  return { ano, mes };
+}
 
 export const acaoValor = acao(P, async ({ db, ctx }, fd) => {
   const t = txt(fd, "valor");
@@ -70,6 +85,48 @@ export const acaoEncerrarLinha = acao(P, async ({ db, ctx }, fd) => {
 export const acaoReabrirLinha = acao(P, async ({ db, ctx }, fd) => {
   await reabrirLinha(db, int(fd, "id"), ctx);
   return "Linha reaberta.";
+});
+
+// Compromissos: recorrência sem fim e parcelamento com início/fim
+export const acaoCriarCompromisso = acao(P, async ({ db, ctx }, fd) => {
+  const valor = txt(fd, "valor");
+  if (!valor) falhar("Informe o valor do compromisso.");
+  const inicio = mesDoCampo(txt(fd, "inicio"), "Início");
+  if (!inicio) falhar("Informe o mês de início do compromisso.");
+  await criarLinha(
+    db,
+    {
+      grupo: txt(fd, "grupo") as GrupoPessoal,
+      tipoOrigem: txt(fd, "tipoOrigem"),
+      descricao: txt(fd, "descricao"),
+      diaVencimento: intOuNull(fd, "diaVencimento"),
+      inicio,
+      fim: mesDoCampo(txt(fd, "fim"), "Fim"),
+      valorPadrao: lerValor(valor, "Valor"),
+    },
+    ctx,
+  );
+  return "Compromisso criado.";
+});
+
+export const acaoEditarCompromisso = acao(P, async ({ db, ctx }, fd) => {
+  const valor = txt(fd, "valor");
+  await definirCompromisso(
+    db,
+    int(fd, "id"),
+    {
+      valor: valor ? lerValor(valor, "Valor") : null,
+      inicio: mesDoCampo(txt(fd, "inicio"), "Início"),
+      fim: mesDoCampo(txt(fd, "fim"), "Fim"),
+    },
+    ctx,
+  );
+  return "Compromisso atualizado.";
+});
+
+export const acaoEncerrarCompromisso = acao(P, async ({ db, ctx }, fd) => {
+  await definirCompromisso(db, int(fd, "id"), { valor: null, inicio: null, fim: null }, ctx);
+  return "Compromisso encerrado.";
 });
 
 // Contas pessoais (reservas)

@@ -408,17 +408,18 @@ acesso ao módulo:
 | Tela | O que mostra |
 |---|---|
 | **Painel** | Resumo do mês corrente, alertas de vencimento e Contas. |
-| **Mês** | Somente as despesas do mês, com pagamento e valor. |
+| **Mês** | Editor completo do mês: despesas, receitas, valores, pagamentos e compromissos. |
 | **Contas** | Reservas pessoais com saldo e histórico. |
-| **Anual** | A visão completa, com despesas e receitas do ano. |
+| **Anual** | A visão do ano inteiro, somente leitura. |
 
 ### 7.1 A tela Anual
 
 - A visão anual fica na aba **Anual** (`/pessoal/planilha`).
-- A tela mostra o ano inteiro; para o trabalho diário de despesas e
-  pagamentos, use a aba **Mês**.
+- A Anual é **somente leitura**: mostra o ano inteiro, mas não altera
+  valores, status, linhas nem compromissos. Toda edição fica no **Mês**.
 - Existe **uma planilha só, compartilhada** por todos com acesso ao módulo.
 - Cada ano tem sua própria visão, de janeiro a dezembro.
+- Ao trocar de ano, o **mês de referência** escolhido é mantido.
 
 Estrutura:
 
@@ -433,10 +434,11 @@ Estrutura:
 
 - Tipo/Origem e Descrição são livres (exemplos de despesa: Fixa,
   Transporte, Alimentação, Veículo, Investimentos, Família).
-- Crie linhas no quadro **Nova linha**. Pelo menu ⋯ de cada linha você
-  edita Tipo/Origem, descrição, dia de vencimento e valor padrão, muda a
-  ordem (setas), encerra, reabre ou exclui a linha.
-- Para preencher um valor, clique na célula, digite (ex.: `1.200,00`) e
+- As linhas são criadas e editadas na aba **Mês**, no quadro
+  **Nova linha** e no menu ⋯ de cada linha. Pelo menu você edita
+  Tipo/Origem, descrição e dia de vencimento, muda a ordem (setas),
+  encerra, reabre ou exclui a linha.
+- Para preencher um valor, digite na célula do mês (ex.: `1.200,00`) e
   saia do campo ou tecle Enter: ele é salvo na hora. Apague o conteúdo
   para limpar o mês.
 - **Excluir ou encerrar uma linha:**
@@ -454,25 +456,39 @@ Estrutura:
   | Março | Fevereiro, março e seguintes | Janeiro e anteriores |
   | Janeiro | Dezembro do ano anterior, janeiro e seguintes | Novembro e anteriores |
   | Fevereiro | Janeiro, fevereiro e seguintes | Dezembro e anteriores |
-- Parcelamentos são lançados à mão, mês a mês.
 
-### 7.3 Valores recorrentes
+### 7.3 Valores recorrentes e parcelamentos
 
-1. Na linha, defina um **valor padrão**.
-2. O sistema preenche os **meses futuros que estão vazios**.
-3. Cada mês pode ser alterado individualmente.
-4. Mudar o valor padrão só afeta meses futuros que estavam vazios ou que
-   vieram do padrão anterior; meses digitados por você, o mês atual e os
-   anteriores não mudam.
-5. Valores que vieram do padrão aparecem em itálico. O padrão é aplicado
-   até dezembro do ano seguinte; anos mais distantes recebem o padrão
-   quando você os abre.
+Na aba **Mês**, a sub-aba **Recorrentes** representa cada linha como um
+compromisso:
+
+- **Recorrência sem fim:** informe o valor e o mês de início, e deixe o
+  fim vazio. O sistema preenche os meses vazios a partir do início e
+  continua todo mês.
+- **Parcelamento:** informe o valor da parcela, o início e o fim. O
+  sistema preenche somente os meses entre o início e o fim, inclusive.
+- **Um compromisso por linha.** Para duas compras parceladas diferentes,
+  use duas linhas.
+- Cada mês continua editável individualmente na sub-aba **Do mês**.
+- Mudar o valor só afeta meses futuros que estavam vazios ou que vieram
+  do compromisso; meses digitados e meses pagos não mudam.
+- Se o início for anterior ao primeiro mês editável, os meses já
+  bloqueados não são preenchidos; o valor começa no primeiro mês da
+  janela de edição.
+- Ao terminar o parcelamento, a linha continua visível com o histórico e
+  a situação **Encerrado**.
+- Os valores que vieram do compromisso aparecem como **(valor do
+  compromisso)**.
 
 ### 7.4 Percentual das despesas
 
 O percentual mostra quanto cada despesa representa no total de despesas
-do **mês selecionado** (destacado na grade). Para escolher outro mês,
-clique no nome do mês no cabeçalho da planilha.
+do mês de referência.
+
+- Na **Anual**, escolha o **Mês de referência** acima da tabela ou clique
+  no nome do mês no cabeçalho. A coluna de percentual é recalculada sem
+  alterar nenhum valor.
+- No **Mês**, o percentual usa o mês que está sendo editado.
 
 Exemplo: total do mês R$ 6.000, despesa de R$ 240 → **4%**.
 
@@ -486,10 +502,8 @@ Cada despesa tem um status separado em cada mês:
 | **Pendente** | Ainda não foi paga. |
 | **Vencido** | Pendente e com o vencimento já passado. |
 
-- O status aparece na própria planilha, junto do valor (quadradinho
-  verde = pago; valor e borda vermelhos = vencido).
-- Também dá para marcar e desmarcar o pagamento na aba **Mês**
-  (seção 7.9).
+- O status é alterado na aba **Mês**, junto do valor. Na **Anual** ele
+  aparece somente como indicador de leitura.
 - Só é possível marcar pagamento em meses com valor preenchido.
 - A despesa **conta no total do mês mesmo pendente**.
 
@@ -536,18 +550,50 @@ planilha.
 
 ### 7.9 Mês
 
-A aba **Mês** lista somente as despesas com valor no mês escolhido, com
-vencimento, Tipo/Origem, valor e status:
+A aba **Mês** é o editor completo do mês escolhido. Ela tem duas
+sub-abas:
+
+- **Do mês:** lista as despesas e as receitas do mês, com vencimento,
+  Tipo/Origem, valor, status e percentual das despesas. Aqui você altera o
+  valor daquele mês, marca ou desmarca pagamentos, cria linhas e usa o
+  menu ⋯ para editar, reordenar, encerrar ou excluir uma linha.
+- **Recorrentes:** cadastra e edita os compromissos (seção 7.10).
+
+Regras da sub-aba **Do mês**:
 
 - Use as setas para navegar entre os meses.
-- Em cada despesa você pode **alterar o valor daquele mês** e **marcar ou
-  desmarcar o pagamento**.
+- A lista mostra também linhas ainda sem valor no mês, para você
+  preencher.
+- Os totais de despesas e receitas, o resultado e o saldo acumulado
+  aparecem abaixo das listas.
 - Meses fora da janela de edição (seção 7.2) aparecem **somente para
   leitura**.
-- Criar linhas, definir valor padrão e lançar receitas continuam na
-  **Anual**.
 
-### 7.10 Contas (reservas pessoais)
+### 7.10 Recorrentes e total da dívida
+
+A sub-aba **Recorrentes** lista as linhas de despesas e de receitas
+separadamente. Cada item mostra descrição, Tipo/Origem, valor, início, fim
+(ou **sem fim**) e situação. Linhas que ainda não têm recorrência aparecem
+como **Sem recorrência** e podem ser configuradas pelo próprio item, em
+**Editar**.
+
+- **Novo compromisso:** escolha o grupo, informe Tipo/Origem, descrição,
+  valor, início e, se for parcelamento, o fim.
+- **Editar:** altera valor, início e fim do compromisso.
+- **Encerrar compromisso:** para as cobranças futuras e mantém os valores
+  já lançados. A linha continua na planilha com o histórico.
+- A linha **Salário** aparece somente para leitura: ela vem da PJ e não
+  aceita recorrência nem parcelamento.
+
+Totais exibidos:
+
+| Total | Como é calculado |
+|---|---|
+| **Compromisso recorrente / mês** | Soma dos valores configurados das recorrências sem fim já iniciadas no mês corrente. |
+| **Dívida parcelada restante** | Soma das parcelas do mês corrente até o fim, excluindo as pagas. |
+| **Total / Restante da linha** | Total contratado no período e quanto ainda falta pagar. |
+
+### 7.11 Contas (reservas pessoais)
 
 As **Contas** são reservas pessoais separadas da planilha, como uma
 "caixinha" pessoal. Cada Conta tem nome, descrição opcional, saldo e
@@ -643,7 +689,12 @@ Não na primeira versão.
 | **Transferência para o pessoal** | Saída da PJ que vira receita na linha Salário. |
 | **Lançamento de ajuste** | Correção de um lançamento de mês anterior, feita no mês atual. |
 | **Competência** | Mês ao qual um valor pertence (para despesas da PJ, o mês do vencimento). |
+| **Compromisso** | Recorrência sem fim ou parcelamento configurado em uma linha pessoal. |
+| **Recorrência sem fim** | Compromisso com valor e início, sem mês de término; continua todo mês. |
+| **Parcelamento** | Compromisso com valor, início e fim; vale somente no período. |
+| **Dívida parcelada restante** | Soma das parcelas do mês corrente até o fim, sem as já pagas. |
+| **Mês de referência** | Mês escolhido na tela Anual para calcular o percentual das despesas. |
 | **Conta pessoal** | Reserva pessoal com saldo e histórico próprios; o dinheiro guardado não entra no saldo acumulado da planilha. |
 | **Saldo acumulado** | Soma dos resultados mensais da planilha pessoal; é uma projeção. |
-| **Anual** | Tela de Finanças pessoais com a visão do ano inteiro; receitas, cadastro de linhas e valor padrão ficam aqui. |
-| **Mês** | Tela de Finanças pessoais para o trabalho diário: edita as despesas e os pagamentos do mês selecionado. |
+| **Anual** | Tela de Finanças pessoais com a visão do ano inteiro, somente leitura. |
+| **Mês** | Editor do mês selecionado: despesas, receitas, pagamentos e compromissos. |

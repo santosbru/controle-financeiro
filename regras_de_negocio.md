@@ -350,10 +350,16 @@ Decididas em 08/12/2026:
   usuários com acesso ao módulo. Os dados não têm dono por usuário, e as
   transferências da PJ sempre caem nessa planilha.
 - Cada ano tem sua própria visão/aba, com janeiro a dezembro.
+- A tela **Anual** é **somente leitura**: exibe a grade do ano, totais,
+  resultado e saldo, mas não oferece campos, menus ou formulários de
+  escrita. Toda edição acontece na tela **Mês**.
+- O percentual da Anual usa um **mês de referência** escolhido pelo
+  usuário; sem escolha, usa o mês corrente. Trocar de ano mantém o mês de
+  referência.
 - Estrutura:
   - Coluna Tipo/Origem.
   - Coluna Descrição.
-  - Coluna Percentual (despesas), calculada para o mês selecionado
+  - Coluna Percentual (despesas), calculada para o mês de referência
     (ver 5.3).
   - Colunas de janeiro a dezembro.
   - Grupo de despesas.
@@ -363,35 +369,64 @@ Decididas em 08/12/2026:
   - Resultado mensal (receitas − despesas).
   - Saldo acumulado.
 
-### 5.2 Despesas
+### 5.2 Despesas e receitas
 
-- Grupo separado das receitas.
+- Despesas e receitas ficam em grupos separados.
 - Tipo/Origem e Descrição livres e personalizáveis.
-- O usuário pode criar, editar e excluir classificações e descrições.
-  Exceção: a linha Salário, que recebe os valores da PJ, é mantida pelo
-  sistema (seção 5.5). O efeito de excluir uma linha com valores em anos
-  anteriores está em aberto (seção 5.9).
+- O usuário pode criar, editar, reordenar, encerrar e excluir linhas na
+  tela **Mês**. Exceção: a linha Salário, que recebe os valores da PJ, é
+  mantida pelo sistema (seção 5.5).
 - Exemplos de tipo/origem: Fixa, Transporte, Alimentação, Veículo,
   Investimentos, Família.
 - Linhas reordenáveis manualmente dentro do grupo.
-- Valores preenchidos mês a mês.
+- Valores preenchidos e editados mês a mês na sub-aba **Do mês**.
+- A lista do Mês mostra também linhas ainda sem valor no mês, para
+  permitir o preenchimento.
+- A janela de edição (seção 5.9) vale para valores, status, linhas e
+  compromissos.
 
 ### 5.3 Percentual das despesas
 
-- Calculado em relação ao total de despesas do mês selecionado.
+- Calculado em relação ao total de despesas do mês de referência.
+- Na tela Anual, o usuário escolhe o mês de referência; a coluna de
+  percentual é recalculada sem alterar valores.
+- Na tela Mês, o mês de referência é o mês em edição.
 - Varia por mês conforme o valor da despesa e o total do mês.
 - Exemplo: despesas do mês = R$ 6.000; despesa = R$ 240; percentual = 4%.
 
-### 5.4 Valores recorrentes
+### 5.4 Recorrências e parcelamentos
 
-- Possibilidade de configurar valor padrão/recorrente para uma despesa.
-- O sistema preenche automaticamente meses futuros ainda não preenchidos.
-- Cada mês permite edição individual.
-- Alterar o padrão afeta somente meses futuros; valores já registrados e
-  meses anteriores permanecem inalterados.
+Cada linha pode representar um compromisso, configurado na sub-aba
+**Recorrentes** da tela Mês:
+
+- **Recorrência sem fim:** valor e mês de início, sem fim. O sistema
+  preenche os meses vazios a partir do início e continua todo mês enquanto
+  o compromisso estiver ativo.
+- **Parcelamento:** valor da parcela, início e fim. O sistema preenche
+  somente os meses entre o início e o fim, inclusive.
+- É permitido **um compromisso por linha**; compras parceladas diferentes
+  exigem linhas diferentes.
+- O sistema preenche somente meses vazios ou que vieram do compromisso;
+  meses digitados manualmente não são sobrescritos.
+- Alterar o valor afeta somente meses futuros não pagos; meses pagos ficam
+  congelados.
+- Nunca são preenchidos meses bloqueados pela janela de edição. Se o
+  início for anterior à janela, o valor começa no primeiro mês editável.
+- O fim de um parcelamento **não encerra a linha**: ela continua visível
+  com o histórico e a situação **Encerrado**.
+- Encerrar o compromisso para as cobranças futuras e mantém os valores já
+  lançados.
+- **Total da dívida:**
+  - total contratado da linha = soma dos valores reais entre início e fim;
+  - dívida parcelada restante = parcelas do mês corrente ao fim ainda não
+    pagas;
+  - compromisso recorrente/mês = soma dos valores configurados das
+    recorrências sem fim já iniciadas no mês corrente (recorrência com
+    início futuro ainda não conta);
+  - recorrências sem fim não entram na dívida finita.
+- Linhas sem recorrência aparecem em Recorrentes como **Sem recorrência**
+  e podem ser configuradas no próprio item.
 - Também é possível preencher valores manualmente.
-- Não há cadastro automático de parcelamentos; o usuário lança as parcelas
-  manualmente, mês a mês.
 
 ### 5.5 Receitas pessoais
 
@@ -399,8 +434,8 @@ Decididas em 08/12/2026:
 - Tipo/Origem e Descrição livres e personalizáveis.
 - Exemplos: Pagamento PJ → Salário; Rendimentos → Investimentos;
   Outras receitas → Reembolso.
-- Valores recorrentes opcionais, com preenchimento futuro e edição
-  individual, seguindo a lógica das despesas.
+- Receitas podem ter recorrência sem fim ou parcelamento, com
+  preenchimento e edição individual, seguindo a lógica das despesas.
 - Linhas reordenáveis manualmente.
 - Pagamentos enviados pela PJ aparecem automaticamente como receita pessoal,
   sem segundo lançamento manual.
@@ -488,13 +523,17 @@ Decididas em 08/12/2026:
 
 ### 5.11 Mês
 
-- Lista somente despesas com valor no mês selecionado.
-- Mostra vencimento, Tipo/Origem, valor e status (Pago, Pendente ou
-  Vencido).
-- Permite marcar/desmarcar o pagamento e editar o valor daquele mês.
+- É o editor completo do mês selecionado, com duas sub-abas:
+  - **Do mês:** despesas e receitas do mês, com vencimento, Tipo/Origem,
+    valor, status e percentual.
+  - **Recorrentes:** compromissos, com valor, início, fim (ou sem fim),
+    situação e totais de dívida.
+- Permite editar o valor, marcar/desmarcar o pagamento, criar, editar,
+  reordenar, encerrar e excluir linhas.
+- Mostra totais de despesas e receitas, resultado e saldo acumulado do
+  mês.
 - Meses fora da janela de edição ficam somente para leitura.
-- Criar linhas, definir valor padrão e lançar receitas continuam na
-  tela Anual.
+- A tela Anual permanece somente leitura.
 
 ### 5.12 Contas pessoais (reservas)
 
