@@ -285,11 +285,11 @@ function LinhaCompromisso({ c }: { c: Compromisso }) {
             Somente leitura
           </span>
         ) : (
-          <details className="relative text-left">
-            <summary className="cursor-pointer list-none text-sm text-primary hover:underline" aria-label={`Editar compromisso ${c.descricao}`}>
+          <details className="text-left">
+            <summary className="inline-flex h-8 cursor-pointer list-none items-center rounded-md px-2 text-xs font-medium text-primary hover:bg-muted">
               Editar
             </summary>
-            <div className="absolute right-0 z-20 mt-1 grid w-72 gap-3 rounded-lg border bg-card p-3 shadow-lg">
+            <div className="mt-2 grid w-64 gap-3 rounded-md border bg-muted/30 p-2">
               <FormAcao action={acaoEditarCompromisso}>
                 <input type="hidden" name="id" value={c.linhaId} />
                 <Label className="text-xs">
