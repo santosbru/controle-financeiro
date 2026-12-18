@@ -19,6 +19,7 @@ import {
   moverLinha,
   percentual,
   planilhaDoAno,
+  reabrirLinha,
   vencimento,
 } from "@/modulos/financas-pessoais/servico";
 import { emSP, usarBanco } from "./helpers";
@@ -71,6 +72,25 @@ describe("linhas", () => {
     expect(linha.celulas[2].visivel).toBe(false);
     expect(linha.celulas[2].valor).toBeNull();
     expect((await planilhaDoAno(db, 2028, emMarco)).despesas.some((l) => l.descricao === "Academia")).toBe(false);
+  });
+
+  it("reabre linha encerrada e exclui linha sem recorrência", async () => {
+    const l = await despesa("Academia");
+    await definirCompromisso(db, l.id, { valor: dec("90"), inicio: { ano: 2027, mes: 3 }, fim: null }, emMarco);
+    await encerrarLinha(db, l.id, { ano: 2027, mes: 3 }, emMarco);
+    expect((await mesDoAno(db, { ano: 2027, mes: 3 }, emMarco)).despesas.some((x) => x.linhaId === l.id)).toBe(false);
+
+    await reabrirLinha(db, l.id, emMarco);
+    expect((await mesDoAno(db, { ano: 2027, mes: 3 }, emMarco)).despesas.some((x) => x.linhaId === l.id)).toBe(true);
+    const c = (await compromissosPessoais(db, emMarco)).despesas.find((x) => x.linhaId === l.id)!;
+    expect(c.situacao).toBe("ATIVO");
+    expect(c.valorPadrao).toBeNull();
+    expect(c.inicio).toBeNull();
+    expect(c.fim).toBeNull();
+
+    const avulsa = await despesa("Avulsa");
+    await excluirLinha(db, avulsa.id, emMarco.agora);
+    expect((await planilhaDoAno(db, 2027, emMarco)).despesas.some((x) => x.descricao === "Avulsa")).toBe(false);
   });
 });
 

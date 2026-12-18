@@ -41,6 +41,10 @@ aparecer desse mês em diante e mantendo os valores dos meses anteriores.
 - **WHEN** em março o usuário quer remover a linha "Academia", que tem valores em janeiro
 - **THEN** o sistema oferece encerrar a linha a partir de fevereiro ou março; ela some desse mês em diante e o valor de janeiro continua na planilha
 
+#### Scenario: Reabrir linha encerrada
+- **WHEN** o usuário reabre uma linha que aparece como "Linha encerrada" na sub-aba Recorrentes
+- **THEN** a linha volta a aparecer em todos os meses como "Sem recorrência" e o compromisso pode ser configurado novamente em Editar
+
 #### Scenario: Fim do parcelamento não encerra a linha
 - **WHEN** o parcelamento da linha "Celular" termina em setembro
 - **THEN** a linha continua visível a partir de outubro, com o histórico das parcelas e sem valor automático nos meses seguintes

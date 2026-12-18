@@ -425,7 +425,10 @@ Cada linha pode representar um compromisso, configurado na sub-aba
     início futuro ainda não conta);
   - recorrências sem fim não entram na dívida finita.
 - Linhas sem recorrência aparecem em Recorrentes como **Sem recorrência**
-  e podem ser configuradas no próprio item.
+  e podem ser configuradas ou excluídas no próprio item.
+- Linhas encerradas aparecem em Recorrentes como **Linha encerrada** e
+  podem ser reabertas; ao reabrir voltam a aparecer em todos os meses como
+  **Sem recorrência**, para reconfigurar o compromisso.
 - Também é possível preencher valores manualmente.
 
 ### 5.5 Receitas pessoais

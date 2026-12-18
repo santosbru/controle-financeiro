@@ -211,9 +211,21 @@ export async function encerrarLinha(db: DbOuTx, id: number, aPartirDe: AnoMes, c
   });
 }
 
+/** Reabre a linha encerrada: volta a aparecer em todos os meses, sem recorrência (reconfigure em Editar). */
 export async function reabrirLinha(db: DbOuTx, id: number, ctx: Ctx) {
   await linhaEditavel(db, id);
-  return db.linhaPessoal.update({ where: { id }, data: { encerradaAno: null, encerradaMes: null, updatedBy: ctx.usuarioId } });
+  return db.linhaPessoal.update({
+    where: { id },
+    data: {
+      encerradaAno: null,
+      encerradaMes: null,
+      inicioAno: null,
+      inicioMes: null,
+      fimAno: null,
+      fimMes: null,
+      updatedBy: ctx.usuarioId,
+    },
+  });
 }
 
 // --- Valores ---------------------------------------------------------------------

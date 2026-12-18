@@ -582,6 +582,12 @@ como **Sem recorrência** e podem ser configuradas pelo próprio item, em
 - **Editar:** altera valor, início e fim do compromisso.
 - **Encerrar compromisso:** para as cobranças futuras e mantém os valores
   já lançados. A linha continua na planilha com o histórico.
+- **Excluir:** remove a linha e todos os valores dela, com confirmação.
+  Se houver valores em meses bloqueados a exclusão é recusada; nesse caso
+  use **Encerrar** na sub-aba Do mês (a linha fica como **Linha encerrada**).
+- **Reabrir:** aparece nas linhas **encerradas**; a linha volta a aparecer
+  em todos os meses e fica como **Sem recorrência** para você configurar o
+  compromisso novamente em **Editar**.
 - A linha **Salário** aparece somente para leitura: ela vem da PJ e não
   aceita recorrência nem parcelamento.
 

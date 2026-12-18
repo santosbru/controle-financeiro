@@ -22,7 +22,9 @@ import {
   acaoCriarLinha,
   acaoEditarCompromisso,
   acaoEncerrarCompromisso,
+  acaoExcluirLinha,
   acaoPago,
+  acaoReabrirLinha,
   acaoValor,
 } from "../acoes";
 import { Celula, type DadosCelula } from "../celula";
@@ -248,7 +250,7 @@ function FormNovaLinha() {
 
 function LinhaCompromisso({ c }: { c: Compromisso }) {
   const sistema = c.sistema != null;
-  const semCompromisso = !sistema && !c.inicio && !c.valorPadrao;
+  const semCompromisso = !sistema && !c.valorPadrao;
   const valor = sistema ? c.valorMesAtual : semCompromisso ? null : c.valorPadrao;
   return (
     <tr>
@@ -284,47 +286,70 @@ function LinhaCompromisso({ c }: { c: Compromisso }) {
           <span className="text-xs text-muted-foreground" title="Linha mantida pelo sistema">
             Somente leitura
           </span>
+        ) : c.encerrada ? (
+          <div className="flex flex-wrap items-start justify-end gap-1">
+            <FormAcao action={acaoReabrirLinha} inline silencioso>
+              <input type="hidden" name="id" value={c.linhaId} />
+              <Button size="sm" variant="outline" type="submit" title="Voltar a usar a linha; depois configure o compromisso em Editar">
+                Reabrir
+              </Button>
+            </FormAcao>
+            <FormAcao action={acaoExcluirLinha} inline confirmar={`Excluir a linha "${c.descricao}" e todos os valores?`}>
+              <input type="hidden" name="id" value={c.linhaId} />
+              <Button size="sm" variant="ghost" type="submit" className="text-destructive">
+                Excluir
+              </Button>
+            </FormAcao>
+          </div>
         ) : (
-          <details className="text-left">
-            <summary className="inline-flex h-8 cursor-pointer list-none items-center rounded-md px-2 text-xs font-medium text-primary hover:bg-muted">
-              Editar
-            </summary>
-            <div className="mt-2 grid w-64 gap-3 rounded-md border bg-muted/30 p-2">
-              <FormAcao action={acaoEditarCompromisso}>
-                <input type="hidden" name="id" value={c.linhaId} />
-                <Label className="text-xs">
-                  Valor
-                  <Input name="valor" defaultValue={c.valorPadrao ? formatarNumero(c.valorPadrao) : ""} inputMode="decimal" placeholder="0,00" />
-                </Label>
-                <Label className="text-xs">
-                  Início
-                  <Input name="inicio" type="month" defaultValue={mesInput(c.inicio)} />
-                </Label>
-                <Label className="text-xs">
-                  Fim (vazio = sem fim)
-                  <Input name="fim" type="month" defaultValue={mesInput(c.fim)} />
-                </Label>
-                <Button size="sm" type="submit">
-                  Salvar
-                </Button>
-              </FormAcao>
-              {semCompromisso ? (
-                <p className="text-xs text-muted-foreground">
-                  Preencha valor e início para transformar a linha em recorrência, ou valor, início e fim para parcelar.
-                </p>
-              ) : (
-                <FormAcao
-                  action={acaoEncerrarCompromisso}
-                  confirmar="Encerrar o compromisso? Os valores já lançados são mantidos e os meses futuros gerados por ele são removidos."
-                >
+          <div className="flex flex-wrap items-start justify-end gap-1">
+            <details className="text-left">
+              <summary className="inline-flex h-8 cursor-pointer list-none items-center rounded-md px-2 text-xs font-medium text-primary hover:bg-muted">
+                Editar
+              </summary>
+              <div className="mt-2 grid w-64 gap-3 rounded-md border bg-muted/30 p-2">
+                <FormAcao action={acaoEditarCompromisso}>
                   <input type="hidden" name="id" value={c.linhaId} />
-                  <Button size="sm" variant="outline" type="submit">
-                    Encerrar compromisso
+                  <Label className="text-xs">
+                    Valor
+                    <Input name="valor" defaultValue={c.valorPadrao ? formatarNumero(c.valorPadrao) : ""} inputMode="decimal" placeholder="0,00" />
+                  </Label>
+                  <Label className="text-xs">
+                    Início
+                    <Input name="inicio" type="month" defaultValue={mesInput(c.inicio)} />
+                  </Label>
+                  <Label className="text-xs">
+                    Fim (vazio = sem fim)
+                    <Input name="fim" type="month" defaultValue={mesInput(c.fim)} />
+                  </Label>
+                  <Button size="sm" type="submit">
+                    Salvar
                   </Button>
                 </FormAcao>
-              )}
-            </div>
-          </details>
+                {semCompromisso ? (
+                  <p className="text-xs text-muted-foreground">
+                    Preencha valor e início para transformar a linha em recorrência, ou valor, início e fim para parcelar.
+                  </p>
+                ) : (
+                  <FormAcao
+                    action={acaoEncerrarCompromisso}
+                    confirmar="Encerrar o compromisso? Os valores já lançados são mantidos e os meses futuros gerados por ele são removidos."
+                  >
+                    <input type="hidden" name="id" value={c.linhaId} />
+                    <Button size="sm" variant="outline" type="submit">
+                      Encerrar compromisso
+                    </Button>
+                  </FormAcao>
+                )}
+              </div>
+            </details>
+            <FormAcao action={acaoExcluirLinha} inline confirmar={`Excluir a linha "${c.descricao}" e todos os valores?`}>
+              <input type="hidden" name="id" value={c.linhaId} />
+              <Button size="sm" variant="ghost" type="submit" className="text-destructive">
+                Excluir
+              </Button>
+            </FormAcao>
+          </div>
         )}
       </Td>
     </tr>
@@ -430,8 +455,9 @@ function Recorrentes({
     <div className="grid gap-4">
       <p className="text-sm text-muted-foreground">
         Compromissos do mês de {nomeMes(c.mesAtual)}. Recorrências sem fim continuam todo mês; parcelamentos têm início e
-        fim. Linhas sem recorrência aparecem como <strong>Sem recorrência</strong> e podem ser configuradas em Editar.
-        Valores já lançados continuam editáveis mês a mês na sub-aba{" "}
+        fim. Linhas sem recorrência aparecem como <strong>Sem recorrência</strong>, podem ser configuradas em{" "}
+        <strong>Editar</strong> e excluídas em <strong>Excluir</strong>. Linhas encerradas podem ser reabertas em{" "}
+        <strong>Reabrir</strong>. Valores já lançados continuam editáveis mês a mês na sub-aba{" "}
         <Link href={urlAba(m, "mes")} className="text-primary hover:underline">
           Do mês
         </Link>
