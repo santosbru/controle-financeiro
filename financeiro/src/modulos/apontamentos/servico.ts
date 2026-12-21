@@ -74,7 +74,7 @@ export async function editarApontamento(db: DbOuTx, id: number, dados: DadosApon
   await exigirMesAberto(db, atual.data);
   await exigirMesAberto(db, dados.data);
   const v = await validar(db, dados, ctx.agora, id);
-  return db.apontamento.update({ where: { id }, data: { data: dados.data, ...v, updatedBy: ctx.usuarioId } });
+  return db.apontamento.update({ where: { id }, data: { data: dados.data, ...v, avisoIntegracao: null, updatedBy: ctx.usuarioId } });
 }
 
 export async function excluirApontamento(db: DbOuTx, id: number) {
@@ -98,6 +98,8 @@ export async function mudarStatus(
     data: {
       status,
       motivoErro: status === StatusApontamento.COM_ERRO ? motivoErro?.trim() || null : null,
+      avisoIntegracao: null,
+      ...(status === StatusApontamento.PENDENTE ? { lancadoEm: null } : {}),
       updatedBy: ctx.usuarioId,
     },
   });

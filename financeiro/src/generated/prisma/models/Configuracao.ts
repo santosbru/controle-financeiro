@@ -30,6 +30,8 @@ export type ConfiguracaoAvgAggregateOutputType = {
   id: number | null
   valorHora: runtime.Decimal | null
   diaVencimentoPadrao: number | null
+  liveopsUsuarioId: number | null
+  liveopsRecursoId: number | null
   updatedBy: number | null
 }
 
@@ -37,6 +39,8 @@ export type ConfiguracaoSumAggregateOutputType = {
   id: number | null
   valorHora: runtime.Decimal | null
   diaVencimentoPadrao: number | null
+  liveopsUsuarioId: number | null
+  liveopsRecursoId: number | null
   updatedBy: number | null
 }
 
@@ -44,6 +48,11 @@ export type ConfiguracaoMinAggregateOutputType = {
   id: number | null
   valorHora: runtime.Decimal | null
   diaVencimentoPadrao: number | null
+  emailIntegracao: string | null
+  senhaLiveops: string | null
+  senhaOrbit: string | null
+  liveopsUsuarioId: number | null
+  liveopsRecursoId: number | null
   updatedAt: Date | null
   updatedBy: number | null
 }
@@ -52,6 +61,11 @@ export type ConfiguracaoMaxAggregateOutputType = {
   id: number | null
   valorHora: runtime.Decimal | null
   diaVencimentoPadrao: number | null
+  emailIntegracao: string | null
+  senhaLiveops: string | null
+  senhaOrbit: string | null
+  liveopsUsuarioId: number | null
+  liveopsRecursoId: number | null
   updatedAt: Date | null
   updatedBy: number | null
 }
@@ -60,6 +74,11 @@ export type ConfiguracaoCountAggregateOutputType = {
   id: number
   valorHora: number
   diaVencimentoPadrao: number
+  emailIntegracao: number
+  senhaLiveops: number
+  senhaOrbit: number
+  liveopsUsuarioId: number
+  liveopsRecursoId: number
   updatedAt: number
   updatedBy: number
   _all: number
@@ -70,6 +89,8 @@ export type ConfiguracaoAvgAggregateInputType = {
   id?: true
   valorHora?: true
   diaVencimentoPadrao?: true
+  liveopsUsuarioId?: true
+  liveopsRecursoId?: true
   updatedBy?: true
 }
 
@@ -77,6 +98,8 @@ export type ConfiguracaoSumAggregateInputType = {
   id?: true
   valorHora?: true
   diaVencimentoPadrao?: true
+  liveopsUsuarioId?: true
+  liveopsRecursoId?: true
   updatedBy?: true
 }
 
@@ -84,6 +107,11 @@ export type ConfiguracaoMinAggregateInputType = {
   id?: true
   valorHora?: true
   diaVencimentoPadrao?: true
+  emailIntegracao?: true
+  senhaLiveops?: true
+  senhaOrbit?: true
+  liveopsUsuarioId?: true
+  liveopsRecursoId?: true
   updatedAt?: true
   updatedBy?: true
 }
@@ -92,6 +120,11 @@ export type ConfiguracaoMaxAggregateInputType = {
   id?: true
   valorHora?: true
   diaVencimentoPadrao?: true
+  emailIntegracao?: true
+  senhaLiveops?: true
+  senhaOrbit?: true
+  liveopsUsuarioId?: true
+  liveopsRecursoId?: true
   updatedAt?: true
   updatedBy?: true
 }
@@ -100,6 +133,11 @@ export type ConfiguracaoCountAggregateInputType = {
   id?: true
   valorHora?: true
   diaVencimentoPadrao?: true
+  emailIntegracao?: true
+  senhaLiveops?: true
+  senhaOrbit?: true
+  liveopsUsuarioId?: true
+  liveopsRecursoId?: true
   updatedAt?: true
   updatedBy?: true
   _all?: true
@@ -195,6 +233,11 @@ export type ConfiguracaoGroupByOutputType = {
   id: number
   valorHora: runtime.Decimal | null
   diaVencimentoPadrao: number
+  emailIntegracao: string | null
+  senhaLiveops: string | null
+  senhaOrbit: string | null
+  liveopsUsuarioId: number | null
+  liveopsRecursoId: number | null
   updatedAt: Date
   updatedBy: number | null
   _count: ConfiguracaoCountAggregateOutputType | null
@@ -226,6 +269,11 @@ export type ConfiguracaoWhereInput = {
   id?: Prisma.IntFilter<"Configuracao"> | number
   valorHora?: Prisma.DecimalNullableFilter<"Configuracao"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   diaVencimentoPadrao?: Prisma.IntFilter<"Configuracao"> | number
+  emailIntegracao?: Prisma.StringNullableFilter<"Configuracao"> | string | null
+  senhaLiveops?: Prisma.StringNullableFilter<"Configuracao"> | string | null
+  senhaOrbit?: Prisma.StringNullableFilter<"Configuracao"> | string | null
+  liveopsUsuarioId?: Prisma.IntNullableFilter<"Configuracao"> | number | null
+  liveopsRecursoId?: Prisma.IntNullableFilter<"Configuracao"> | number | null
   updatedAt?: Prisma.DateTimeFilter<"Configuracao"> | Date | string
   updatedBy?: Prisma.IntNullableFilter<"Configuracao"> | number | null
 }
@@ -234,6 +282,11 @@ export type ConfiguracaoOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   valorHora?: Prisma.SortOrderInput | Prisma.SortOrder
   diaVencimentoPadrao?: Prisma.SortOrder
+  emailIntegracao?: Prisma.SortOrderInput | Prisma.SortOrder
+  senhaLiveops?: Prisma.SortOrderInput | Prisma.SortOrder
+  senhaOrbit?: Prisma.SortOrderInput | Prisma.SortOrder
+  liveopsUsuarioId?: Prisma.SortOrderInput | Prisma.SortOrder
+  liveopsRecursoId?: Prisma.SortOrderInput | Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   updatedBy?: Prisma.SortOrderInput | Prisma.SortOrder
 }
@@ -245,6 +298,11 @@ export type ConfiguracaoWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.ConfiguracaoWhereInput | Prisma.ConfiguracaoWhereInput[]
   valorHora?: Prisma.DecimalNullableFilter<"Configuracao"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   diaVencimentoPadrao?: Prisma.IntFilter<"Configuracao"> | number
+  emailIntegracao?: Prisma.StringNullableFilter<"Configuracao"> | string | null
+  senhaLiveops?: Prisma.StringNullableFilter<"Configuracao"> | string | null
+  senhaOrbit?: Prisma.StringNullableFilter<"Configuracao"> | string | null
+  liveopsUsuarioId?: Prisma.IntNullableFilter<"Configuracao"> | number | null
+  liveopsRecursoId?: Prisma.IntNullableFilter<"Configuracao"> | number | null
   updatedAt?: Prisma.DateTimeFilter<"Configuracao"> | Date | string
   updatedBy?: Prisma.IntNullableFilter<"Configuracao"> | number | null
 }, "id">
@@ -253,6 +311,11 @@ export type ConfiguracaoOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   valorHora?: Prisma.SortOrderInput | Prisma.SortOrder
   diaVencimentoPadrao?: Prisma.SortOrder
+  emailIntegracao?: Prisma.SortOrderInput | Prisma.SortOrder
+  senhaLiveops?: Prisma.SortOrderInput | Prisma.SortOrder
+  senhaOrbit?: Prisma.SortOrderInput | Prisma.SortOrder
+  liveopsUsuarioId?: Prisma.SortOrderInput | Prisma.SortOrder
+  liveopsRecursoId?: Prisma.SortOrderInput | Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   updatedBy?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.ConfiguracaoCountOrderByAggregateInput
@@ -269,6 +332,11 @@ export type ConfiguracaoScalarWhereWithAggregatesInput = {
   id?: Prisma.IntWithAggregatesFilter<"Configuracao"> | number
   valorHora?: Prisma.DecimalNullableWithAggregatesFilter<"Configuracao"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   diaVencimentoPadrao?: Prisma.IntWithAggregatesFilter<"Configuracao"> | number
+  emailIntegracao?: Prisma.StringNullableWithAggregatesFilter<"Configuracao"> | string | null
+  senhaLiveops?: Prisma.StringNullableWithAggregatesFilter<"Configuracao"> | string | null
+  senhaOrbit?: Prisma.StringNullableWithAggregatesFilter<"Configuracao"> | string | null
+  liveopsUsuarioId?: Prisma.IntNullableWithAggregatesFilter<"Configuracao"> | number | null
+  liveopsRecursoId?: Prisma.IntNullableWithAggregatesFilter<"Configuracao"> | number | null
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Configuracao"> | Date | string
   updatedBy?: Prisma.IntNullableWithAggregatesFilter<"Configuracao"> | number | null
 }
@@ -277,6 +345,11 @@ export type ConfiguracaoCreateInput = {
   id?: number
   valorHora?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   diaVencimentoPadrao?: number
+  emailIntegracao?: string | null
+  senhaLiveops?: string | null
+  senhaOrbit?: string | null
+  liveopsUsuarioId?: number | null
+  liveopsRecursoId?: number | null
   updatedAt?: Date | string
   updatedBy?: number | null
 }
@@ -285,6 +358,11 @@ export type ConfiguracaoUncheckedCreateInput = {
   id?: number
   valorHora?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   diaVencimentoPadrao?: number
+  emailIntegracao?: string | null
+  senhaLiveops?: string | null
+  senhaOrbit?: string | null
+  liveopsUsuarioId?: number | null
+  liveopsRecursoId?: number | null
   updatedAt?: Date | string
   updatedBy?: number | null
 }
@@ -293,6 +371,11 @@ export type ConfiguracaoUpdateInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   valorHora?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   diaVencimentoPadrao?: Prisma.IntFieldUpdateOperationsInput | number
+  emailIntegracao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  senhaLiveops?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  senhaOrbit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  liveopsUsuarioId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  liveopsRecursoId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedBy?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
 }
@@ -301,6 +384,11 @@ export type ConfiguracaoUncheckedUpdateInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   valorHora?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   diaVencimentoPadrao?: Prisma.IntFieldUpdateOperationsInput | number
+  emailIntegracao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  senhaLiveops?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  senhaOrbit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  liveopsUsuarioId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  liveopsRecursoId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedBy?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
 }
@@ -309,6 +397,11 @@ export type ConfiguracaoCreateManyInput = {
   id?: number
   valorHora?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   diaVencimentoPadrao?: number
+  emailIntegracao?: string | null
+  senhaLiveops?: string | null
+  senhaOrbit?: string | null
+  liveopsUsuarioId?: number | null
+  liveopsRecursoId?: number | null
   updatedAt?: Date | string
   updatedBy?: number | null
 }
@@ -317,6 +410,11 @@ export type ConfiguracaoUpdateManyMutationInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   valorHora?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   diaVencimentoPadrao?: Prisma.IntFieldUpdateOperationsInput | number
+  emailIntegracao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  senhaLiveops?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  senhaOrbit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  liveopsUsuarioId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  liveopsRecursoId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedBy?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
 }
@@ -325,6 +423,11 @@ export type ConfiguracaoUncheckedUpdateManyInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   valorHora?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   diaVencimentoPadrao?: Prisma.IntFieldUpdateOperationsInput | number
+  emailIntegracao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  senhaLiveops?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  senhaOrbit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  liveopsUsuarioId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  liveopsRecursoId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedBy?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
 }
@@ -333,6 +436,11 @@ export type ConfiguracaoCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   valorHora?: Prisma.SortOrder
   diaVencimentoPadrao?: Prisma.SortOrder
+  emailIntegracao?: Prisma.SortOrder
+  senhaLiveops?: Prisma.SortOrder
+  senhaOrbit?: Prisma.SortOrder
+  liveopsUsuarioId?: Prisma.SortOrder
+  liveopsRecursoId?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   updatedBy?: Prisma.SortOrder
 }
@@ -341,6 +449,8 @@ export type ConfiguracaoAvgOrderByAggregateInput = {
   id?: Prisma.SortOrder
   valorHora?: Prisma.SortOrder
   diaVencimentoPadrao?: Prisma.SortOrder
+  liveopsUsuarioId?: Prisma.SortOrder
+  liveopsRecursoId?: Prisma.SortOrder
   updatedBy?: Prisma.SortOrder
 }
 
@@ -348,6 +458,11 @@ export type ConfiguracaoMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   valorHora?: Prisma.SortOrder
   diaVencimentoPadrao?: Prisma.SortOrder
+  emailIntegracao?: Prisma.SortOrder
+  senhaLiveops?: Prisma.SortOrder
+  senhaOrbit?: Prisma.SortOrder
+  liveopsUsuarioId?: Prisma.SortOrder
+  liveopsRecursoId?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   updatedBy?: Prisma.SortOrder
 }
@@ -356,6 +471,11 @@ export type ConfiguracaoMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   valorHora?: Prisma.SortOrder
   diaVencimentoPadrao?: Prisma.SortOrder
+  emailIntegracao?: Prisma.SortOrder
+  senhaLiveops?: Prisma.SortOrder
+  senhaOrbit?: Prisma.SortOrder
+  liveopsUsuarioId?: Prisma.SortOrder
+  liveopsRecursoId?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   updatedBy?: Prisma.SortOrder
 }
@@ -364,6 +484,8 @@ export type ConfiguracaoSumOrderByAggregateInput = {
   id?: Prisma.SortOrder
   valorHora?: Prisma.SortOrder
   diaVencimentoPadrao?: Prisma.SortOrder
+  liveopsUsuarioId?: Prisma.SortOrder
+  liveopsRecursoId?: Prisma.SortOrder
   updatedBy?: Prisma.SortOrder
 }
 
@@ -373,6 +495,10 @@ export type NullableDecimalFieldUpdateOperationsInput = {
   decrement?: runtime.Decimal | runtime.DecimalJsLike | number | string
   multiply?: runtime.Decimal | runtime.DecimalJsLike | number | string
   divide?: runtime.Decimal | runtime.DecimalJsLike | number | string
+}
+
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
 }
 
 export type NullableIntFieldUpdateOperationsInput = {
@@ -389,6 +515,11 @@ export type ConfiguracaoSelect<ExtArgs extends runtime.Types.Extensions.Internal
   id?: boolean
   valorHora?: boolean
   diaVencimentoPadrao?: boolean
+  emailIntegracao?: boolean
+  senhaLiveops?: boolean
+  senhaOrbit?: boolean
+  liveopsUsuarioId?: boolean
+  liveopsRecursoId?: boolean
   updatedAt?: boolean
   updatedBy?: boolean
 }, ExtArgs["result"]["configuracao"]>
@@ -397,6 +528,11 @@ export type ConfiguracaoSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   id?: boolean
   valorHora?: boolean
   diaVencimentoPadrao?: boolean
+  emailIntegracao?: boolean
+  senhaLiveops?: boolean
+  senhaOrbit?: boolean
+  liveopsUsuarioId?: boolean
+  liveopsRecursoId?: boolean
   updatedAt?: boolean
   updatedBy?: boolean
 }, ExtArgs["result"]["configuracao"]>
@@ -405,6 +541,11 @@ export type ConfiguracaoSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   id?: boolean
   valorHora?: boolean
   diaVencimentoPadrao?: boolean
+  emailIntegracao?: boolean
+  senhaLiveops?: boolean
+  senhaOrbit?: boolean
+  liveopsUsuarioId?: boolean
+  liveopsRecursoId?: boolean
   updatedAt?: boolean
   updatedBy?: boolean
 }, ExtArgs["result"]["configuracao"]>
@@ -413,11 +554,16 @@ export type ConfiguracaoSelectScalar = {
   id?: boolean
   valorHora?: boolean
   diaVencimentoPadrao?: boolean
+  emailIntegracao?: boolean
+  senhaLiveops?: boolean
+  senhaOrbit?: boolean
+  liveopsUsuarioId?: boolean
+  liveopsRecursoId?: boolean
   updatedAt?: boolean
   updatedBy?: boolean
 }
 
-export type ConfiguracaoOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "valorHora" | "diaVencimentoPadrao" | "updatedAt" | "updatedBy", ExtArgs["result"]["configuracao"]>
+export type ConfiguracaoOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "valorHora" | "diaVencimentoPadrao" | "emailIntegracao" | "senhaLiveops" | "senhaOrbit" | "liveopsUsuarioId" | "liveopsRecursoId" | "updatedAt" | "updatedBy", ExtArgs["result"]["configuracao"]>
 
 export type $ConfiguracaoPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Configuracao"
@@ -426,6 +572,11 @@ export type $ConfiguracaoPayload<ExtArgs extends runtime.Types.Extensions.Intern
     id: number
     valorHora: runtime.Decimal | null
     diaVencimentoPadrao: number
+    emailIntegracao: string | null
+    senhaLiveops: string | null
+    senhaOrbit: string | null
+    liveopsUsuarioId: number | null
+    liveopsRecursoId: number | null
     updatedAt: Date
     updatedBy: number | null
   }, ExtArgs["result"]["configuracao"]>
@@ -854,6 +1005,11 @@ export interface ConfiguracaoFieldRefs {
   readonly id: Prisma.FieldRef<"Configuracao", 'Int'>
   readonly valorHora: Prisma.FieldRef<"Configuracao", 'Decimal'>
   readonly diaVencimentoPadrao: Prisma.FieldRef<"Configuracao", 'Int'>
+  readonly emailIntegracao: Prisma.FieldRef<"Configuracao", 'String'>
+  readonly senhaLiveops: Prisma.FieldRef<"Configuracao", 'String'>
+  readonly senhaOrbit: Prisma.FieldRef<"Configuracao", 'String'>
+  readonly liveopsUsuarioId: Prisma.FieldRef<"Configuracao", 'Int'>
+  readonly liveopsRecursoId: Prisma.FieldRef<"Configuracao", 'Int'>
   readonly updatedAt: Prisma.FieldRef<"Configuracao", 'DateTime'>
   readonly updatedBy: Prisma.FieldRef<"Configuracao", 'Int'>
 }

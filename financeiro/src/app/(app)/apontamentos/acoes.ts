@@ -12,6 +12,7 @@ import {
   fecharMes,
   mudarStatus,
 } from "@/modulos/apontamentos/servico";
+import { descreverResumo, registrarNoLiveops } from "@/modulos/integracao/registrar";
 
 const dados = (fd: FormData) => ({
   numeroChamado: txt(fd, "numeroChamado"),
@@ -37,6 +38,12 @@ export const acaoExcluir = acao("apontamentos", async ({ db }, fd) => {
 
 export const acaoStatus = acao("apontamentos", async ({ db, ctx }, fd) => {
   await mudarStatus(db, int(fd, "id"), txt(fd, "status") as StatusApontamento, txt(fd, "motivoErro") || null, ctx);
+});
+
+/** Só administrador: os lançamentos saem em nome da conta única configurada. */
+export const acaoRegistrarLiveops = acao("admin", async ({ db, ctx }, fd) => {
+  const ids = fd.getAll("ids").map(Number);
+  return descreverResumo(await registrarNoLiveops(db, { ano: int(fd, "ano"), mes: int(fd, "mes") }, ids, ctx));
 });
 
 export const acaoFechar = acao("apontamentos", async ({ db, ctx }, fd) => {

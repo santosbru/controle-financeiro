@@ -15,6 +15,8 @@ import {
   validarSenha,
 } from "@/modulos/auth/servico";
 import { salvarDiaVencimentoPadrao, salvarValorHora } from "@/modulos/configuracoes/servico";
+import { removerSenha, salvarIntegracao } from "@/modulos/integracao/credenciais";
+import { testarLiveops } from "@/modulos/integracao/registrar";
 
 export async function sair() {
   await encerrarSessao(getDb(), await tokenAtual());
@@ -54,4 +56,35 @@ export const acaoSalvarConfiguracoes = acao("admin", async ({ db, u }, fd) => {
   await salvarValorHora(db, txt(fd, "valorHora"), u.id);
   await salvarDiaVencimentoPadrao(db, txt(fd, "diaVencimentoPadrao"), u.id);
   return "Configurações salvas.";
+});
+
+/** Senha como foi digitada (sem aparar espaços). */
+const senhaBruta = (fd: FormData, nome: string) => {
+  const v = fd.get(nome);
+  return typeof v === "string" ? v : "";
+};
+
+export const acaoSalvarIntegracao = acao("admin", async ({ db, u }, fd) => {
+  await salvarIntegracao(
+    db,
+    {
+      email: txt(fd, "email"),
+      senhaLiveops: senhaBruta(fd, "senhaLiveops"),
+      senhaOrbit: senhaBruta(fd, "senhaOrbit"),
+      liveopsUsuarioId: txt(fd, "liveopsUsuarioId"),
+      liveopsRecursoId: txt(fd, "liveopsRecursoId"),
+    },
+    u.id,
+  );
+  return "Integração salva.";
+});
+
+export const acaoRemoverSenhaIntegracao = acao("admin", async ({ db, u }, fd) => {
+  await removerSenha(db, txt(fd, "sistema"), u.id);
+  return "Senha removida.";
+});
+
+export const acaoTestarLiveops = acao("admin", async ({ db }) => {
+  await testarLiveops(db);
+  return "Conexão com o LiveOps funcionando.";
 });

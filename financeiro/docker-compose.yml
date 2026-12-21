@@ -28,6 +28,9 @@ services:
       DATABASE_URL: ${DATABASE_URL}
       TZ: ${TZ:-America/Sao_Paulo}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      CHAVE_CREDENCIAIS: ${CHAVE_CREDENCIAIS:-}
+      LIVEOPS_API_URL: ${LIVEOPS_API_URL:-}
+      PORTAL_API_URL: ${PORTAL_API_URL:-https://api.orbitspot.com}
     ports:
       - "${APP_PORT:-3000}:3000"
 

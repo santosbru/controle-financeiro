@@ -64,6 +64,12 @@ zero.
 | `Com Erro`   | Problema na inserção ou na conferência.        |
 
 - O usuário confere o site externo e atualiza o status manualmente.
+- O administrador também pode registrar no LiveOps os `Pendente` que
+  escolher: lançado vira `Lançado`; recusado vira `Com Erro`; não enviado
+  continua `Pendente`, com aviso.
+- Se o resultado do envio for incerto, fica `Lançado` com aviso e não é
+  reenviado automaticamente, para não duplicar horas.
+- O registro é sempre de hora normal, perfil Abap e mensagem privada.
 - Somente `OK` entra no faturamento do mês.
 - `Com Erro` é corrigível enquanto o mês estiver aberto; pode voltar para
   `Pendente`, `Lançado` ou `OK`.

@@ -56,6 +56,8 @@ export type ApontamentoMinAggregateOutputType = {
   numeroChamado: string | null
   status: $Enums.StatusApontamento | null
   motivoErro: string | null
+  lancadoEm: Date | null
+  avisoIntegracao: string | null
   faturamentoId: number | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -73,6 +75,8 @@ export type ApontamentoMaxAggregateOutputType = {
   numeroChamado: string | null
   status: $Enums.StatusApontamento | null
   motivoErro: string | null
+  lancadoEm: Date | null
+  avisoIntegracao: string | null
   faturamentoId: number | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -90,6 +94,8 @@ export type ApontamentoCountAggregateOutputType = {
   numeroChamado: number
   status: number
   motivoErro: number
+  lancadoEm: number
+  avisoIntegracao: number
   faturamentoId: number
   createdAt: number
   updatedAt: number
@@ -129,6 +135,8 @@ export type ApontamentoMinAggregateInputType = {
   numeroChamado?: true
   status?: true
   motivoErro?: true
+  lancadoEm?: true
+  avisoIntegracao?: true
   faturamentoId?: true
   createdAt?: true
   updatedAt?: true
@@ -146,6 +154,8 @@ export type ApontamentoMaxAggregateInputType = {
   numeroChamado?: true
   status?: true
   motivoErro?: true
+  lancadoEm?: true
+  avisoIntegracao?: true
   faturamentoId?: true
   createdAt?: true
   updatedAt?: true
@@ -163,6 +173,8 @@ export type ApontamentoCountAggregateInputType = {
   numeroChamado?: true
   status?: true
   motivoErro?: true
+  lancadoEm?: true
+  avisoIntegracao?: true
   faturamentoId?: true
   createdAt?: true
   updatedAt?: true
@@ -267,6 +279,8 @@ export type ApontamentoGroupByOutputType = {
   numeroChamado: string | null
   status: $Enums.StatusApontamento
   motivoErro: string | null
+  lancadoEm: Date | null
+  avisoIntegracao: string | null
   faturamentoId: number | null
   createdAt: Date
   updatedAt: Date
@@ -307,6 +321,8 @@ export type ApontamentoWhereInput = {
   numeroChamado?: Prisma.StringNullableFilter<"Apontamento"> | string | null
   status?: Prisma.EnumStatusApontamentoFilter<"Apontamento"> | $Enums.StatusApontamento
   motivoErro?: Prisma.StringNullableFilter<"Apontamento"> | string | null
+  lancadoEm?: Prisma.DateTimeNullableFilter<"Apontamento"> | Date | string | null
+  avisoIntegracao?: Prisma.StringNullableFilter<"Apontamento"> | string | null
   faturamentoId?: Prisma.IntNullableFilter<"Apontamento"> | number | null
   createdAt?: Prisma.DateTimeFilter<"Apontamento"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Apontamento"> | Date | string
@@ -325,6 +341,8 @@ export type ApontamentoOrderByWithRelationInput = {
   numeroChamado?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   motivoErro?: Prisma.SortOrderInput | Prisma.SortOrder
+  lancadoEm?: Prisma.SortOrderInput | Prisma.SortOrder
+  avisoIntegracao?: Prisma.SortOrderInput | Prisma.SortOrder
   faturamentoId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -346,6 +364,8 @@ export type ApontamentoWhereUniqueInput = Prisma.AtLeast<{
   numeroChamado?: Prisma.StringNullableFilter<"Apontamento"> | string | null
   status?: Prisma.EnumStatusApontamentoFilter<"Apontamento"> | $Enums.StatusApontamento
   motivoErro?: Prisma.StringNullableFilter<"Apontamento"> | string | null
+  lancadoEm?: Prisma.DateTimeNullableFilter<"Apontamento"> | Date | string | null
+  avisoIntegracao?: Prisma.StringNullableFilter<"Apontamento"> | string | null
   faturamentoId?: Prisma.IntNullableFilter<"Apontamento"> | number | null
   createdAt?: Prisma.DateTimeFilter<"Apontamento"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Apontamento"> | Date | string
@@ -364,6 +384,8 @@ export type ApontamentoOrderByWithAggregationInput = {
   numeroChamado?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   motivoErro?: Prisma.SortOrderInput | Prisma.SortOrder
+  lancadoEm?: Prisma.SortOrderInput | Prisma.SortOrder
+  avisoIntegracao?: Prisma.SortOrderInput | Prisma.SortOrder
   faturamentoId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -389,6 +411,8 @@ export type ApontamentoScalarWhereWithAggregatesInput = {
   numeroChamado?: Prisma.StringNullableWithAggregatesFilter<"Apontamento"> | string | null
   status?: Prisma.EnumStatusApontamentoWithAggregatesFilter<"Apontamento"> | $Enums.StatusApontamento
   motivoErro?: Prisma.StringNullableWithAggregatesFilter<"Apontamento"> | string | null
+  lancadoEm?: Prisma.DateTimeNullableWithAggregatesFilter<"Apontamento"> | Date | string | null
+  avisoIntegracao?: Prisma.StringNullableWithAggregatesFilter<"Apontamento"> | string | null
   faturamentoId?: Prisma.IntNullableWithAggregatesFilter<"Apontamento"> | number | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Apontamento"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Apontamento"> | Date | string
@@ -405,6 +429,8 @@ export type ApontamentoCreateInput = {
   numeroChamado?: string | null
   status?: $Enums.StatusApontamento
   motivoErro?: string | null
+  lancadoEm?: Date | string | null
+  avisoIntegracao?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   createdBy?: number | null
@@ -422,6 +448,8 @@ export type ApontamentoUncheckedCreateInput = {
   numeroChamado?: string | null
   status?: $Enums.StatusApontamento
   motivoErro?: string | null
+  lancadoEm?: Date | string | null
+  avisoIntegracao?: string | null
   faturamentoId?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -438,6 +466,8 @@ export type ApontamentoUpdateInput = {
   numeroChamado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumStatusApontamentoFieldUpdateOperationsInput | $Enums.StatusApontamento
   motivoErro?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lancadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  avisoIntegracao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -455,6 +485,8 @@ export type ApontamentoUncheckedUpdateInput = {
   numeroChamado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumStatusApontamentoFieldUpdateOperationsInput | $Enums.StatusApontamento
   motivoErro?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lancadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  avisoIntegracao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   faturamentoId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -472,6 +504,8 @@ export type ApontamentoCreateManyInput = {
   numeroChamado?: string | null
   status?: $Enums.StatusApontamento
   motivoErro?: string | null
+  lancadoEm?: Date | string | null
+  avisoIntegracao?: string | null
   faturamentoId?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -488,6 +522,8 @@ export type ApontamentoUpdateManyMutationInput = {
   numeroChamado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumStatusApontamentoFieldUpdateOperationsInput | $Enums.StatusApontamento
   motivoErro?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lancadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  avisoIntegracao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -504,6 +540,8 @@ export type ApontamentoUncheckedUpdateManyInput = {
   numeroChamado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumStatusApontamentoFieldUpdateOperationsInput | $Enums.StatusApontamento
   motivoErro?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lancadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  avisoIntegracao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   faturamentoId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -521,6 +559,8 @@ export type ApontamentoCountOrderByAggregateInput = {
   numeroChamado?: Prisma.SortOrder
   status?: Prisma.SortOrder
   motivoErro?: Prisma.SortOrder
+  lancadoEm?: Prisma.SortOrder
+  avisoIntegracao?: Prisma.SortOrder
   faturamentoId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -548,6 +588,8 @@ export type ApontamentoMaxOrderByAggregateInput = {
   numeroChamado?: Prisma.SortOrder
   status?: Prisma.SortOrder
   motivoErro?: Prisma.SortOrder
+  lancadoEm?: Prisma.SortOrder
+  avisoIntegracao?: Prisma.SortOrder
   faturamentoId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -565,6 +607,8 @@ export type ApontamentoMinOrderByAggregateInput = {
   numeroChamado?: Prisma.SortOrder
   status?: Prisma.SortOrder
   motivoErro?: Prisma.SortOrder
+  lancadoEm?: Prisma.SortOrder
+  avisoIntegracao?: Prisma.SortOrder
   faturamentoId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -590,10 +634,6 @@ export type ApontamentoListRelationFilter = {
 
 export type ApontamentoOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
-}
-
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
 }
 
 export type EnumStatusApontamentoFieldUpdateOperationsInput = {
@@ -651,6 +691,8 @@ export type ApontamentoCreateWithoutFaturamentoInput = {
   numeroChamado?: string | null
   status?: $Enums.StatusApontamento
   motivoErro?: string | null
+  lancadoEm?: Date | string | null
+  avisoIntegracao?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   createdBy?: number | null
@@ -667,6 +709,8 @@ export type ApontamentoUncheckedCreateWithoutFaturamentoInput = {
   numeroChamado?: string | null
   status?: $Enums.StatusApontamento
   motivoErro?: string | null
+  lancadoEm?: Date | string | null
+  avisoIntegracao?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   createdBy?: number | null
@@ -712,6 +756,8 @@ export type ApontamentoScalarWhereInput = {
   numeroChamado?: Prisma.StringNullableFilter<"Apontamento"> | string | null
   status?: Prisma.EnumStatusApontamentoFilter<"Apontamento"> | $Enums.StatusApontamento
   motivoErro?: Prisma.StringNullableFilter<"Apontamento"> | string | null
+  lancadoEm?: Prisma.DateTimeNullableFilter<"Apontamento"> | Date | string | null
+  avisoIntegracao?: Prisma.StringNullableFilter<"Apontamento"> | string | null
   faturamentoId?: Prisma.IntNullableFilter<"Apontamento"> | number | null
   createdAt?: Prisma.DateTimeFilter<"Apontamento"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Apontamento"> | Date | string
@@ -729,6 +775,8 @@ export type ApontamentoCreateManyFaturamentoInput = {
   numeroChamado?: string | null
   status?: $Enums.StatusApontamento
   motivoErro?: string | null
+  lancadoEm?: Date | string | null
+  avisoIntegracao?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   createdBy?: number | null
@@ -744,6 +792,8 @@ export type ApontamentoUpdateWithoutFaturamentoInput = {
   numeroChamado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumStatusApontamentoFieldUpdateOperationsInput | $Enums.StatusApontamento
   motivoErro?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lancadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  avisoIntegracao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -760,6 +810,8 @@ export type ApontamentoUncheckedUpdateWithoutFaturamentoInput = {
   numeroChamado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumStatusApontamentoFieldUpdateOperationsInput | $Enums.StatusApontamento
   motivoErro?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lancadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  avisoIntegracao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -776,6 +828,8 @@ export type ApontamentoUncheckedUpdateManyWithoutFaturamentoInput = {
   numeroChamado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumStatusApontamentoFieldUpdateOperationsInput | $Enums.StatusApontamento
   motivoErro?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lancadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  avisoIntegracao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -794,6 +848,8 @@ export type ApontamentoSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   numeroChamado?: boolean
   status?: boolean
   motivoErro?: boolean
+  lancadoEm?: boolean
+  avisoIntegracao?: boolean
   faturamentoId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -812,6 +868,8 @@ export type ApontamentoSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   numeroChamado?: boolean
   status?: boolean
   motivoErro?: boolean
+  lancadoEm?: boolean
+  avisoIntegracao?: boolean
   faturamentoId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -830,6 +888,8 @@ export type ApontamentoSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   numeroChamado?: boolean
   status?: boolean
   motivoErro?: boolean
+  lancadoEm?: boolean
+  avisoIntegracao?: boolean
   faturamentoId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -848,6 +908,8 @@ export type ApontamentoSelectScalar = {
   numeroChamado?: boolean
   status?: boolean
   motivoErro?: boolean
+  lancadoEm?: boolean
+  avisoIntegracao?: boolean
   faturamentoId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -855,7 +917,7 @@ export type ApontamentoSelectScalar = {
   updatedBy?: boolean
 }
 
-export type ApontamentoOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "data" | "inicioMin" | "fimMin" | "minutos" | "descricao" | "numeroChamado" | "status" | "motivoErro" | "faturamentoId" | "createdAt" | "updatedAt" | "createdBy" | "updatedBy", ExtArgs["result"]["apontamento"]>
+export type ApontamentoOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "data" | "inicioMin" | "fimMin" | "minutos" | "descricao" | "numeroChamado" | "status" | "motivoErro" | "lancadoEm" | "avisoIntegracao" | "faturamentoId" | "createdAt" | "updatedAt" | "createdBy" | "updatedBy", ExtArgs["result"]["apontamento"]>
 export type ApontamentoInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   faturamento?: boolean | Prisma.Apontamento$faturamentoArgs<ExtArgs>
 }
@@ -881,6 +943,8 @@ export type $ApontamentoPayload<ExtArgs extends runtime.Types.Extensions.Interna
     numeroChamado: string | null
     status: $Enums.StatusApontamento
     motivoErro: string | null
+    lancadoEm: Date | null
+    avisoIntegracao: string | null
     faturamentoId: number | null
     createdAt: Date
     updatedAt: Date
@@ -1319,6 +1383,8 @@ export interface ApontamentoFieldRefs {
   readonly numeroChamado: Prisma.FieldRef<"Apontamento", 'String'>
   readonly status: Prisma.FieldRef<"Apontamento", 'StatusApontamento'>
   readonly motivoErro: Prisma.FieldRef<"Apontamento", 'String'>
+  readonly lancadoEm: Prisma.FieldRef<"Apontamento", 'DateTime'>
+  readonly avisoIntegracao: Prisma.FieldRef<"Apontamento", 'String'>
   readonly faturamentoId: Prisma.FieldRef<"Apontamento", 'Int'>
   readonly createdAt: Prisma.FieldRef<"Apontamento", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Apontamento", 'DateTime'>
