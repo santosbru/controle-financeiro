@@ -21,10 +21,14 @@
 
 ## 4. Verificação
 
-- [ ] 4.1 Rodar `npm run lint`, `npx tsc --noEmit` e `npm test` em `financeiro/` e conferir que terminam sem erros
-  - `npm run lint` e `npx tsc --noEmit`: OK.
-  - `npm test`: bloqueado no ambiente atual porque o banco de testes (`127.0.0.1:55432`) não está disponível e o Docker não está instalado.
-- [ ] 4.2 Validar manualmente as quatro telas em desktop e celular, nos temas claro e escuro: rótulos do submenu, títulos, avisos, links entre Anual e Mês e o cartão Guardado nas Contas
+- [x] 4.1 Rodar `npm run lint`, `npx tsc --noEmit` e `npm test` em `financeiro/` e conferir que terminam sem erros
+  - 21/12/2026: `npm run lint` e `npx tsc --noEmit` OK; `npm test` OK (7 arquivos, 93 testes) usando o PostgreSQL 18 local (`127.0.0.1:5432`, banco `financeiro_test`) no lugar do container Docker.
+- [x] 4.2 Validar manualmente as quatro telas em desktop e celular, nos temas claro e escuro: rótulos do submenu, títulos, avisos, links entre Anual e Mês e o cartão Guardado nas Contas
+  - Validado em 21/12/2026 na aplicação em execução (desktop 1280px e celular 375px, temas claro e escuro).
+  - Submenu Painel, Mês, Contas e Anual com o item atual destacado; títulos das abas "Painel", "Mês" e "Anual"; rotas `/pessoal/despesas` e `/pessoal/planilha` mantidas.
+  - Painel com os quatro totais e um único cartão Guardado nas Contas (total, saldo por Conta e Gerenciar Contas); link "Ver Mês" correto.
+  - Aviso da Anual com link para o Mês: OK. O aviso do Mês já está no texto da change `pessoal-mes-editor-anual-leitura` (Mês como editor completo, sem link para a Anual); o requisito "Orientação entre Anual e Mês" precisa ser atualizado naquela change.
+  - Fora do escopo desta change: no celular, a tela Mês fica mais larga que a tela (≈563px em viewport de 375px); a tabela não fica contida na rolagem horizontal.
 - [x] 4.3 Rodar `openspec validate pessoal-rotulos-avisos-contas --strict` e conferir que a mudança está válida
 
 ## Workflow follow-up
