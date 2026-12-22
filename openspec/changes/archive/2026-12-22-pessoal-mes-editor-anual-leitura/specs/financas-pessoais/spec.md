@@ -175,6 +175,20 @@ fora da janela de edição MUST ficar somente para leitura.
 - **WHEN** o usuário abre um mês anterior à janela de edição
 - **THEN** a lista aparece sem ações de pagamento ou edição de valor
 
+### Requirement: Orientação entre Anual e Mês
+A tela Anual MUST indicar que é a visão do ano inteiro, somente leitura, e que
+a edição de valores, pagamentos, recorrências e parcelamentos fica na tela Mês,
+com link para ela. A tela Mês MUST NOT orientar o usuário a editar na tela
+Anual.
+
+#### Scenario: Aviso na Anual
+- **WHEN** o usuário abre a tela Anual
+- **THEN** a tela mostra um aviso de que é somente leitura e de que a edição fica na tela Mês, com link para ela
+
+#### Scenario: Aviso no Mês
+- **WHEN** o usuário abre a tela Mês
+- **THEN** a tela oferece a edição de despesas, receitas e linhas sem remeter o usuário à tela Anual para editar
+
 ## ADDED Requirements
 
 ### Requirement: Sub-aba Recorrentes
