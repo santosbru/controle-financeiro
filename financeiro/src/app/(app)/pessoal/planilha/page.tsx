@@ -21,7 +21,7 @@ function Valor({ c, despesa }: { c: Celula; despesa: boolean }) {
   return (
     <div
       className={cn(
-        "tabular border-l-2 px-1 py-1 text-right",
+        "tabular border-l-2 border-l-transparent px-1 py-1 text-right",
         despesa && c.valor && cor,
         c.vencido && "text-destructive",
       )}
