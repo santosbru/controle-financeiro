@@ -103,7 +103,8 @@ Regras de permissão:
 ## 3. Interface
 
 - **Dashboard:** tela inicial com um cartão para cada módulo liberado.
-- **Menu lateral:** os mesmos módulos; pode ser recolhido.
+- **Menu lateral:** os mesmos módulos; pode ser recolhido. A tela atual fica
+  marcada em laranja.
 - **Cabeçalho:** mostra o usuário conectado, o botão do tema, a troca de
   senha (ícone de chave) e **Sair**. O botão ☰ abre ou recolhe o menu.
 - **Tema claro ou escuro:** o padrão é claro; troque pelo ícone de sol/lua
@@ -182,9 +183,9 @@ recusado.
 Passo a passo:
 
 1. Abra **Apontamentos** e escolha o mês.
-2. No quadro **Fechamento**, confira as horas e a quantidade de apontamentos
-   de cada status: `OK`, `Pendente`, `Lançado` e `Com Erro`. Só as horas `OK`
-   entram no faturamento. O valor da hora e o valor do faturamento (arredondado
+2. Nos cartões do topo da tela, confira as horas e a quantidade de
+   apontamentos de cada status: `OK`, `Pendente`, `Lançado` e `Com Erro`. Só
+   as horas `OK` entram no faturamento. No quadro **Fechamento**, o valor da hora e o valor do faturamento (arredondado
    uma vez, com 2 casas) começam **ocultos** como `R$ ****`; clique no ícone de
    olho para mostrá-los e clique de novo para ocultar. O quadro mostra ainda as
    horas por chamado (quantidade de apontamentos e total de cada chamado `OK`)

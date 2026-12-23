@@ -79,7 +79,7 @@ export function Celula({ d, salvar, marcar }: { d: DadosCelula; salvar: Acao; ma
           onClick={() => enviar(marcar, { pago: d.pago ? "0" : "1" })}
           className={cn(
             "flex h-5 w-5 shrink-0 items-center justify-center rounded border",
-            d.pago ? "border-success bg-success text-white" : d.vencido ? "border-destructive" : "",
+            d.pago ? "border-success bg-success text-card" : d.vencido ? "border-destructive" : "",
           )}
           aria-label={d.pago ? "Marcar como pendente" : "Marcar como pago"}
           title={d.pago ? "Pago — clique para voltar a pendente" : d.vencido ? "Vencido — clique para marcar como pago" : "Pendente — clique para marcar como pago"}
