@@ -16,7 +16,7 @@ export default async function Login() {
   if (await getUsuario()) redirect("/");
   return (
     <Card>
-      <CardTitle className="text-lg">Financeiro — entrar</CardTitle>
+      <CardTitle className="text-lg">Entrar</CardTitle>
       <FormAcao action={entrar}>
         <Label>
           Usuário
