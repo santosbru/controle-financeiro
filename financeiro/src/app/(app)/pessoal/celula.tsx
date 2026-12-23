@@ -47,7 +47,7 @@ export function Celula({ d, salvar, marcar }: { d: DadosCelula; salvar: Acao; ma
   if (!d.editavel) {
     return (
       <div
-        className={cn("tabular border-l-2 px-1 py-1 text-right text-muted-foreground", d.despesa && d.texto && corStatus)}
+        className={cn("tabular border-l-2 border-l-transparent px-1 py-1 text-right text-muted-foreground", d.despesa && d.texto && corStatus)}
         title={d.dica ?? (d.pago ? "Pago" : d.vencido ? "Vencido" : undefined)}
       >
         {d.exibicao || "—"}
@@ -56,7 +56,7 @@ export function Celula({ d, salvar, marcar }: { d: DadosCelula; salvar: Acao; ma
   }
 
   return (
-    <div className={cn("flex items-center gap-0.5 border-l-2", d.despesa && d.texto && corStatus)} title={erro ?? undefined}>
+    <div className={cn("flex items-center gap-0.5 border-l-2 border-l-transparent", d.despesa && d.texto && corStatus)} title={erro ?? undefined}>
       <input
         aria-label={`Valor ${d.mes}/${d.ano}`}
         value={texto}

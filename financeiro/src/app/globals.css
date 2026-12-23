@@ -6,6 +6,7 @@
 /* Paleta 60/30/10: Areia Fina #efe8dc, Verde Pinho #1e4a3d, Abóbora Viva #f07a2b.
    O abóbora (accent) não tem contraste para texto: use só como fundo ou marcador. */
 :root {
+  color-scheme: light;
   --background: #efe8dc;
   --foreground: #2b2a25;
   --card: #fbf8f2;
@@ -28,6 +29,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: #10201b;
   --foreground: #efe8dc;
   --card: #182d26;
