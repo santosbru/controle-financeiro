@@ -85,7 +85,7 @@ export default async function DespesasPessoais({ searchParams }: PageProps<"/pes
                             defaultValue={formatarNumero(d.valor)}
                             inputMode="decimal"
                             aria-label={`Valor de ${d.descricao} em ${nomeMes(m)}`}
-                            className="h-8 w-28 rounded-md border bg-background px-2 text-right text-sm tabular"
+                            className="h-8 w-28 rounded-md border bg-card px-2 text-right text-sm tabular"
                           />
                           <Button size="sm" variant="outline" type="submit">
                             Salvar

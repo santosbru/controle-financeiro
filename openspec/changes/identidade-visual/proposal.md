@@ -12,6 +12,8 @@ fim da página, longe de onde o usuário trabalha.
   - **Areia Fina** `#EFE8DC`: fundo das páginas;
   - **Verde Pinho** `#1E4A3D`: menu lateral, botões comuns e links;
   - **Abóbora Viva** `#F07A2B`: marca do login, item ativo do menu e botão Fechar mês.
+- No tema escuro, trocar o areia por grafite neutro, mantendo verde e abóbora nos
+  mesmos lugares.
 - Manter cores próprias para os status (sucesso, aviso e erro), sem usar o
   abóbora como alerta.
 - Aplicar a mesma identidade ao login e à configuração inicial.

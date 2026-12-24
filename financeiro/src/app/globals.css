@@ -15,6 +15,8 @@
   --border: #dcd2c1;
   --primary: #1e4a3d;
   --primary-foreground: #efe8dc;
+  --button: #1e4a3d;
+  --button-foreground: #efe8dc;
   --accent: #f07a2b;
   --accent-foreground: #2e1706;
   --sidebar: #1e4a3d;
@@ -28,20 +30,21 @@
   --ring: #3f8069;
 }
 
+/* Grafite neutro no lugar do areia; menu e abóbora são os mesmos do tema claro. */
 .dark {
   color-scheme: dark;
-  --background: #10201b;
+  --background: #18181a;
   --foreground: #efe8dc;
-  --card: #182d26;
-  --muted: #243d34;
-  --muted-foreground: #a9b8ae;
-  --border: #2c453c;
+  --card: #222225;
+  --muted: #323236;
+  --muted-foreground: #ababb0;
+  --border: #3a3a3f;
   --primary: #8cc5ae;
-  --primary-foreground: #10201b;
-  --sidebar: #0b1814;
-  --sidebar-muted: #1c332b;
+  --primary-foreground: #18181a;
+  --button: #2f6b58;
+  --button-foreground: #efe8dc;
   --destructive: #f28b7d;
-  --destructive-foreground: #10201b;
+  --destructive-foreground: #18181a;
   --warning: #e3b341;
   --success: #86c98f;
   --ring: #8cc5ae;
@@ -56,6 +59,8 @@
   --color-border: var(--border);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-button: var(--button);
+  --color-button-foreground: var(--button-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-sidebar: var(--sidebar);
