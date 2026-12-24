@@ -13,6 +13,8 @@
   --muted: #e6ddcd;
   --muted-foreground: #5f594d;
   --border: #dcd2c1;
+  --field: #fbf8f2;
+  --field-border: #dcd2c1;
   --primary: #1e4a3d;
   --primary-foreground: #efe8dc;
   --button: #1e4a3d;
@@ -39,6 +41,8 @@
   --muted: #323236;
   --muted-foreground: #ababb0;
   --border: #3a3a3f;
+  --field: #18181a;
+  --field-border: #55555c;
   --primary: #8cc5ae;
   --primary-foreground: #18181a;
   --button: #2f6b58;
@@ -57,6 +61,8 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
+  --color-field: var(--field);
+  --color-field-border: var(--field-border);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-button: var(--button);
@@ -85,6 +91,17 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+/* Cobre a cor que o navegador põe nos campos preenchidos automaticamente (amarelo no
+   Firefox, azulado no Chrome). A sombra interna fica acima do fundo e abaixo do texto;
+   --tw-ring-shadow mantém o anel de foco. */
+:is(input, select, textarea):autofill {
+  box-shadow:
+    inset 0 0 0 100vmax var(--field),
+    var(--tw-ring-shadow, 0 0 #0000);
+  -webkit-text-fill-color: var(--foreground);
+  caret-color: var(--foreground);
 }
 
 .tabular {

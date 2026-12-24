@@ -36,7 +36,7 @@ export function Button({
 }
 
 const campo =
-  "h-9 w-full rounded-md border bg-card px-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60";
+  "h-9 w-full rounded-md border border-field-border bg-field px-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60";
 
 export function Input({ className, ...props }: React.ComponentProps<"input">) {
   return <input className={cn(campo, className)} {...props} />;
