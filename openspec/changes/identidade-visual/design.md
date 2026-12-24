@@ -21,8 +21,15 @@ usado como fundo com texto marrom escuro (6,1:1) ou como marcador no menu.
 
 ### Menu com tokens próprios
 
-O menu é verde nos dois temas. Os tokens `sidebar*` evitam que os tons
+O menu é Verde Pinho nos dois temas. Os tokens `sidebar*` evitam que os tons
 usados no conteúdo fiquem ilegíveis sobre o verde.
+
+### Tema escuro em grafite
+
+A primeira versão usava verde também no fundo e nos cartões e ficou carregada.
+Por escolha do usuário, o areia vira grafite neutro (`#18181A` e `#222225`).
+Os botões usam o token `button` (`#2F6B58`), separado de `primary`, que no
+escuro precisa ser claro (`#8CC5AE`) para links legíveis.
 
 ### Uma ação de destaque por tela
 

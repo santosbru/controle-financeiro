@@ -67,7 +67,7 @@ function Abas({ m, aba }: { m: AnoMes; aba: "mes" | "recorrentes" }) {
       href={urlAba(m, id)}
       className={cn(
         "rounded-md px-3 py-1.5 text-sm",
-        aba === id ? "bg-primary text-primary-foreground" : "border hover:bg-muted",
+        aba === id ? "bg-button text-button-foreground" : "border hover:bg-muted",
       )}
       aria-current={aba === id ? "page" : undefined}
     >

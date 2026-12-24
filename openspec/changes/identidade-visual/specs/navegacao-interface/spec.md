@@ -4,7 +4,8 @@
 O sistema MUST usar a mesma paleta em todas as telas, inclusive no login: areia
 no fundo, verde no menu, nos botões comuns e nos links, e abóbora somente na
 marca do login, no item ativo do menu e no botão Fechar mês. O tema escuro MUST usar
-variações da mesma paleta. Os textos MUST ter contraste mínimo de 4,5:1 com o
+grafite neutro no fundo e nos cartões, mantendo o verde no menu, nos botões e
+nos links. Os textos MUST ter contraste mínimo de 4,5:1 com o
 fundo nos dois temas. Sucesso, aviso e erro MUST ter cores próprias, diferentes
 da cor de destaque.
 
@@ -22,4 +23,4 @@ da cor de destaque.
 
 #### Scenario: Tema escuro
 - **WHEN** o usuário ativa o tema escuro
-- **THEN** a aplicação usa tons escuros de verde e os textos continuam legíveis
+- **THEN** o fundo e os cartões ficam em grafite, o menu continua verde e os textos continuam legíveis
