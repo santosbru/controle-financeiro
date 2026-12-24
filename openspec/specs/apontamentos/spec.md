@@ -174,14 +174,14 @@ de horas. Apontamentos `Com Erro` MUST NOT entrar nesse agrupamento.
 - **THEN** o chamado `999` não aparece no resumo do fechamento
 
 ### Requirement: Resumo de horas por status
-O resumo do fechamento MUST apresentar, para o mês selecionado, a duração total
-e a quantidade de apontamentos de cada status: `OK`, `Pendente`, `Lançado` e
-`Com Erro`. O total de horas `OK` MUST continuar identificado como as horas que
-entram no faturamento.
+A tela de Apontamentos MUST apresentar no topo, para o mês selecionado, um
+cartão por status com a duração total e a quantidade de apontamentos: `OK`,
+`Pendente`, `Lançado` e `Com Erro`. O total de horas `OK` MUST continuar
+identificado como as horas que entram no faturamento.
 
 #### Scenario: Totais de todos os status
 - **WHEN** março tem 2 apontamentos `OK` somando 6h, 1 `Pendente` de 2h, 1 `Lançado` de 1h e 1 `Com Erro` de 30min
-- **THEN** o resumo mostra `Horas OK: 6h (2)`, `Pendentes: 2h (1)`, `Lançadas: 1h (1)` e `Com Erro: 30min (1)`
+- **THEN** os cartões mostram Horas OK com 6h e 2 apontamentos, Pendentes com 2h e 1, Lançadas com 1h e 1, e Com Erro com 30min e 1
 
 #### Scenario: Mês sem apontamentos
 - **WHEN** o usuário abre um mês sem nenhum apontamento
