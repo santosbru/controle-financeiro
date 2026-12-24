@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import { NOME_APP } from "@/components/marca";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Financeiro", template: "%s · Financeiro" },
+  title: { default: NOME_APP, template: `%s · ${NOME_APP}` },
   description: "Apontamentos, finanças da PJ e finanças pessoais",
 };
 

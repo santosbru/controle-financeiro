@@ -1,4 +1,6 @@
-# Manual do usuário — Aplicação financeira PJ e pessoal
+# Manual do usuário — Sancho
+
+*Você sonha, Sancho faz as contas.*
 
 > **Primeira versão.** Este manual descreve o sistema como implementado na
 > change `mvp-financeiro-pj-pessoal` (regras de negócio v1.6). Os nomes de
@@ -7,6 +9,10 @@
 ---
 
 ## 1. Visão geral
+
+O **Sancho** é a aplicação de apontamentos, finanças da PJ e finanças
+pessoais. O nome vem de Sancho Pança, o companheiro realista de Dom Quixote,
+e o símbolo é um moinho de vento.
 
 O sistema reúne três módulos, que funcionam em sequência:
 

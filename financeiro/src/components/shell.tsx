@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { Moinho, NOME_APP } from "./marca";
 import { BotaoTema } from "./tema";
 import { Button } from "./ui";
 
@@ -63,7 +64,9 @@ export function Shell({
         )}
         aria-label="Menu principal"
       >
-        <div className="flex h-14 items-center border-b border-sidebar-muted px-4 font-semibold text-sidebar-active">Financeiro</div>
+        <div className="flex h-14 items-center gap-2 border-b border-sidebar-muted px-4 font-semibold text-sidebar-active">
+          <Moinho tamanho={32} /> {NOME_APP}
+        </div>
         <nav className="grid gap-0.5 overflow-y-auto py-2 pr-2 text-sm" onClick={(e) => (e.target as HTMLElement).closest("a") && setMovel(false)}>
           {itens.map((i) => {
             const Icone = ICONES[i.icone];
