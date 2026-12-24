@@ -122,6 +122,13 @@ Só o administrador acessa a tela **Configurações**.
 |---|---|
 | **Valor da hora** | Valor usado no fechamento dos apontamentos. O valor que vale é o que estiver configurado **no momento do fechamento**. Mudar depois não altera faturamentos já fechados. |
 | **Dia padrão de vencimento pessoal** | Usado para despesas pessoais que não têm dia de vencimento próprio. |
+| **Integração LiveOps e Portal** | E-mail (o mesmo nos dois sistemas), senha do LiveOps, senha Orbit e os dois ids do LiveOps, usados para registrar os apontamentos. |
+
+Na integração, as senhas salvas nunca aparecem na tela: o campo mostra
+**Senha salva**. Deixe em branco para manter a atual, ou use **Remover
+senha**. Depois de salvar, clique em **Testar LiveOps** para conferir o
+login. A senha Orbit já pode ser salva, mas ainda não é usada: a verificação
+no portal será a próxima etapa.
 
 > Atenção: se você mudar o valor da hora com o mês aberto, o mês inteiro
 > será calculado com o novo valor no fechamento.
@@ -165,10 +172,36 @@ dia 2.
 | `OK` | Conferido e aprovado no site. **Só `OK` entra no faturamento.** |
 | `Com Erro` | Houve problema no lançamento ou na conferência. Informe o motivo. |
 
+- `Pendente` pode virar `Lançado` pelo botão **Registrar no LiveOps**
+  (seção 5.2.1). Os demais casos são manuais.
 - Você confere o site externo e muda o status manualmente: escolha o
   status na linha (e o motivo, se for `Com Erro`) e clique em **OK**.
 - Enquanto o mês estiver aberto, `Com Erro` pode voltar para `Pendente`,
   `Lançado` ou `OK`.
+
+#### 5.2.1 Registrar no LiveOps (só administrador)
+
+1. Clique em **Registrar no LiveOps**. A lista mostra os apontamentos
+   `Pendente` do mês. Nada é enviado ainda.
+2. Desmarque o que não quer lançar. Fim de semana e feriado nacional já vêm
+   desmarcados, porque seriam lançados como hora normal. Feriados estaduais e
+   municipais não são reconhecidos: confira.
+3. Clique em **Lançar selecionados** e aguarde o resumo.
+
+Tudo é lançado como mensagem privada, hora normal e perfil Abap. Hora extra
+deve ser lançada direto no LiveOps.
+
+| Resultado | Como fica | O que fazer |
+|---|---|---|
+| Lançado | `Lançado` | Conferir a aprovação no portal. |
+| Recusado pelo LiveOps | `Com Erro`, com o motivo | Corrija e volte para `Pendente` para lançar de novo. |
+| Não enviado | `Pendente`, com aviso | Veja o aviso: chamado não encontrado ou finalizado, conta não alocada, outro mês, término em `24:00` ou possível duplicidade. |
+| Sem confirmação | `Lançado`, com aviso | Confira no LiveOps. Se não estiver lá, volte para `Pendente`. |
+
+> Atenção: voltar para `Pendente` um apontamento que já está no LiveOps
+> pode duplicar as horas. Editar ou excluir aqui também **não** altera o que
+> já foi lançado lá. Se um lançamento foi reprovado, corrija-o no LiveOps e
+> mude o status para `Lançado`.
 
 ### 5.3 Fechar o mês
 

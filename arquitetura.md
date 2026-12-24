@@ -15,7 +15,12 @@ Aplicação web privada para controle financeiro pessoal e de uma empresa (PJ),
 integrada a um módulo de apontamentos.
 
 - Uso em rede local (LAN).
-- Sem acesso externo à internet no MVP.
+- Sem acesso de fora: a aplicação não é publicada na internet.
+- Saída para a internet só por HTTPS e só para a integração opcional com o
+  LiveOps e o portal Orbit (decisão de 21/12/2026). Sem ela, o restante
+  funciona normalmente.
+- As senhas da integração ficam no banco cifradas com AES-256-GCM; a chave
+  fica apenas no `.env` (`CHAVE_CREDENCIAIS`).
 - Monólito modular: um único deploy, separado por módulos de domínio.
 
 ## 2. Stack

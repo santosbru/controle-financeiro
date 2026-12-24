@@ -1770,6 +1770,11 @@ export const ConfiguracaoScalarFieldEnum = {
   id: 'id',
   valorHora: 'valorHora',
   diaVencimentoPadrao: 'diaVencimentoPadrao',
+  emailIntegracao: 'emailIntegracao',
+  senhaLiveops: 'senhaLiveops',
+  senhaOrbit: 'senhaOrbit',
+  liveopsUsuarioId: 'liveopsUsuarioId',
+  liveopsRecursoId: 'liveopsRecursoId',
   updatedAt: 'updatedAt',
   updatedBy: 'updatedBy'
 } as const
@@ -1787,6 +1792,8 @@ export const ApontamentoScalarFieldEnum = {
   numeroChamado: 'numeroChamado',
   status: 'status',
   motivoErro: 'motivoErro',
+  lancadoEm: 'lancadoEm',
+  avisoIntegracao: 'avisoIntegracao',
   faturamentoId: 'faturamentoId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',

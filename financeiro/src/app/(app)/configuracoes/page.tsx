@@ -6,6 +6,7 @@ import { formatarNumero } from "@/lib/dinheiro";
 import { exigir } from "@/lib/sessao";
 import { obterConfiguracao } from "@/modulos/configuracoes/servico";
 import { acaoSalvarConfiguracoes } from "../acoes";
+import { CartaoIntegracao } from "./integracao";
 
 export const metadata: Metadata = { title: "Configurações" };
 
@@ -33,6 +34,7 @@ export default async function Configuracoes() {
           </Button>
         </FormAcao>
       </Card>
+      <CartaoIntegracao />
     </div>
   );
 }

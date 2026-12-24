@@ -10,6 +10,7 @@ import { exigir } from "@/lib/sessao";
 import { listarMes, resumoFechamento, STATUS_LABEL } from "@/modulos/apontamentos/servico";
 import { acaoCancelarFechamento, acaoCriar, acaoEditar, acaoExcluir, acaoFechar, acaoStatus } from "./acoes";
 import { OcultarValores } from "./ocultar-valores";
+import { RegistrarLiveops } from "./registrar-liveops";
 
 export const metadata: Metadata = { title: "Apontamentos" };
 
@@ -23,7 +24,7 @@ const RESUMO_STATUS = [
 ] as const;
 
 export default async function Apontamentos({ searchParams }: PageProps<"/apontamentos">) {
-  await exigir("apontamentos");
+  const u = await exigir("apontamentos");
   const sp = await searchParams;
   const m = lerAnoMes(sp.ano, sp.mes, mesDe(hoje()));
   const db = getDb();
@@ -75,6 +76,8 @@ export default async function Apontamentos({ searchParams }: PageProps<"/apontam
         </Card>
       )}
 
+      {!bloqueado && u.admin && <RegistrarLiveops m={m} pendentes={lista.filter((a) => a.status === "PENDENTE")} />}
+
       <Card className="p-0">
         <Table>
           <thead>
@@ -107,6 +110,7 @@ export default async function Apontamentos({ searchParams }: PageProps<"/apontam
                 <Td>
                   {a.descricao}
                   {a.motivoErro && <div className="text-xs text-destructive">Erro: {a.motivoErro}</div>}
+                  {a.avisoIntegracao && <div className="text-xs text-muted-foreground">Aviso: {a.avisoIntegracao}</div>}
                 </Td>
                 <Td>
                   {bloqueado ? (
@@ -114,14 +118,15 @@ export default async function Apontamentos({ searchParams }: PageProps<"/apontam
                   ) : (
                     <FormAcao action={acaoStatus} inline>
                       <input type="hidden" name="id" value={a.id} />
-                      <Select name="status" defaultValue={a.status} className="h-8 w-28">
+                      {/* A chave refaz o campo quando o status muda por outra ação (ex.: registro no LiveOps). */}
+                      <Select key={a.status} name="status" defaultValue={a.status} className="h-8 w-28">
                         {Object.entries(STATUS_LABEL).map(([k, v]) => (
                           <option key={k} value={k}>
                             {v}
                           </option>
                         ))}
                       </Select>
-                      <Input name="motivoErro" placeholder="Motivo (se erro)" defaultValue={a.motivoErro ?? ""} className="h-8 w-36" />
+                      <Input key={a.motivoErro ?? ""} name="motivoErro" placeholder="Motivo (se erro)" defaultValue={a.motivoErro ?? ""} className="h-8 w-36" />
                       <Button size="sm" variant="outline" type="submit">
                         OK
                       </Button>

@@ -22,7 +22,8 @@ A aplicação roda com **Docker Compose**, em três serviços:
 - Acesso pelos navegadores da rede local em `http://IP-OU-HOSTNAME:PORTA`.
 - **Sem HTTPS e sem proxy reverso nesta versão.** A rede local é
   considerada confiável; por isso o cookie de sessão não usa `Secure`.
-- Sem acesso pela internet.
+- Sem acesso pela internet. A integração opcional com o LiveOps precisa de
+  **saída** HTTPS (porta 443) a partir do servidor.
 - Fuso da aplicação: `America/Sao_Paulo`.
 
 ```
@@ -111,6 +112,9 @@ cp .env.example .env
 | `BACKUP_TIME` | `02:00` | Horário do backup diário (HH:MM) |
 | `BACKUP_RETENTION` | `30` | Quantidade de backups mantidos |
 | `COOKIE_SECURE` | `false` | Deixe `false` (acesso por HTTP). Só use `true` se houver HTTPS |
+| `CHAVE_CREDENCIAIS` | *(32 bytes em base64)* | Opcional. Cifra as senhas da integração salvas em Configurações |
+| `LIVEOPS_API_URL` | `https://endereco-da-api` | Opcional. Endereço da API do LiveOps, só `https` |
+| `PORTAL_API_URL` | `https://api.orbitspot.com` | Opcional. Endereço da API do portal Orbit (reservado para a verificação) |
 
 Não há chave secreta de sessão: cada sessão usa um token aleatório de 256
 bits, guardado no banco apenas como hash.
@@ -128,6 +132,22 @@ $b = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]:
 ```bash
 openssl rand -hex 32
 ```
+
+**Gerar a chave da integração** (`CHAVE_CREDENCIAIS`), só se for usar o
+LiveOps:
+
+```powershell
+$b = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
+```
+
+```bash
+openssl rand -base64 32
+```
+
+Guarde uma cópia da chave **fora da pasta de backups**: quem tiver o backup
+e a chave consegue ler as senhas. Se a chave for perdida ou trocada, basta
+informar as senhas de novo em Configurações. Depois de editar o `.env`, rode
+`docker compose up -d`.
 
 > ⚠️ O `.env` contém senhas. **Nunca** o coloque em controle de versão,
 > não envie por e-mail ou chat e mantenha uma cópia segura (por exemplo,
@@ -410,6 +430,9 @@ gerar a imagem de novo.
 - Sessão expira após **8 horas sem uso** e após **7 dias** no máximo; é
   encerrada ao trocar a senha ou ao desativar a conta.
 - Senha com no mínimo **8 caracteres**.
+- Senhas do LiveOps e do Orbit cifradas no banco (AES-256-GCM), com a chave
+  só no `.env`. Como o acesso é por HTTP, prefira salvá-las abrindo o sistema
+  no próprio servidor (`http://localhost:PORTA`).
 - **5 tentativas de login erradas em 15 minutos** bloqueiam o usuário por
   15 minutos.
 - Cookie de sessão `HttpOnly` e `SameSite=Lax`; sem `Secure` porque o
@@ -429,6 +452,8 @@ gerar a imagem de novo.
 | Log do `app` mostra erro de conexão com o banco | `DATABASE_URL` diferente das variáveis `POSTGRES_*`, ou `db` ainda iniciando | Confira usuário, senha e host `db` na `DATABASE_URL`; veja `docker compose logs db`; rode `docker compose restart app` |
 | Log do `app` mostra falha de migração | Migração incompatível com os dados | Não force. Restaure o backup anterior à atualização e volte a versão (seção 8) |
 | Nenhum arquivo novo em `BACKUP_DIR` | Pasta não montada ou sem permissão | Veja `docker compose logs backup`; confira se `BACKUP_DIR` existe e está compartilhada com o Docker Desktop |
+| "O LiveOps não respondeu" | Servidor sem internet, firewall, ou antivírus que intercepta HTTPS e troca o certificado | Teste o acesso a partir do servidor; se o antivírus inspeciona HTTPS, crie nele uma exceção para o endereço do LiveOps |
+| "A CHAVE_CREDENCIAIS mudou" | Chave do `.env` diferente da usada para salvar as senhas | Volte a chave anterior ou informe as senhas de novo em Configurações |
 | Usuário esqueceu a senha | — | O administrador redefine a senha pela gestão de usuários |
 | Administrador único esqueceu a senha | — | Redefina pelo terminal: `docker compose exec app node /app/scripts/redefinir-senha.mjs admin NOVA-SENHA` (troque `admin` pelo login). As sessões desse usuário são encerradas |
 
@@ -466,4 +491,8 @@ BACKUP_TIME=02:00
 BACKUP_RETENTION=30
 
 COOKIE_SECURE=false
+
+CHAVE_CREDENCIAIS=
+LIVEOPS_API_URL=
+PORTAL_API_URL=https://api.orbitspot.com
 ```

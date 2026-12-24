@@ -15,19 +15,19 @@ datasource db {
 // ---------------------------------------------------------------------------
 
 model Usuario {
-  id               Int               @id @default(autoincrement())
-  nome             String
-  usuario          String            @unique
-  senhaHash        String
-  admin            Boolean           @default(false)
-  ativo            Boolean           @default(true)
-  falhasLogin      Int               @default(0)
-  primeiraFalhaEm  DateTime?
-  bloqueadoAte     DateTime?
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
-  permissoes       PermissaoModulo[]
-  sessoes          Sessao[]
+  id              Int               @id @default(autoincrement())
+  nome            String
+  usuario         String            @unique
+  senhaHash       String
+  admin           Boolean           @default(false)
+  ativo           Boolean           @default(true)
+  falhasLogin     Int               @default(0)
+  primeiraFalhaEm DateTime?
+  bloqueadoAte    DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  permissoes      PermissaoModulo[]
+  sessoes         Sessao[]
 }
 
 model PermissaoModulo {
@@ -53,6 +53,12 @@ model Configuracao {
   id                  Int      @id @default(1)
   valorHora           Decimal? @db.Decimal(12, 2)
   diaVencimentoPadrao Int      @default(10)
+  // Integração LiveOps e portal; as senhas ficam cifradas (src/lib/cripto.ts).
+  emailIntegracao     String?
+  senhaLiveops        String?
+  senhaOrbit          String?
+  liveopsUsuarioId    Int?
+  liveopsRecursoId    Int?
   updatedAt           DateTime @updatedAt
   updatedBy           Int?
 }
@@ -69,37 +75,39 @@ enum StatusApontamento {
 }
 
 model Apontamento {
-  id            Int               @id @default(autoincrement())
-  data          DateTime          @db.Date
-  inicioMin     Int
-  fimMin        Int
-  minutos       Int
-  descricao     String
-  numeroChamado String?
-  status        StatusApontamento @default(PENDENTE)
-  motivoErro    String?
-  faturamentoId Int?
-  faturamento   Faturamento?      @relation(fields: [faturamentoId], references: [id], onDelete: SetNull)
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
-  createdBy     Int?
-  updatedBy     Int?
+  id              Int               @id @default(autoincrement())
+  data            DateTime          @db.Date
+  inicioMin       Int
+  fimMin          Int
+  minutos         Int
+  descricao       String
+  numeroChamado   String?
+  status          StatusApontamento @default(PENDENTE)
+  motivoErro      String?
+  lancadoEm       DateTime?
+  avisoIntegracao String?
+  faturamentoId   Int?
+  faturamento     Faturamento?      @relation(fields: [faturamentoId], references: [id], onDelete: SetNull)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  createdBy       Int?
+  updatedBy       Int?
 
   @@index([data])
 }
 
 // Um mês está fechado quando existe o faturamento dele.
 model Faturamento {
-  id           Int            @id @default(autoincrement())
+  id           Int           @id @default(autoincrement())
   ano          Int
   mes          Int
   minutos      Int
-  valorHora    Decimal        @db.Decimal(12, 2)
-  valor        Decimal        @db.Decimal(12, 2)
-  recebidoEm   DateTime?      @db.Date
-  createdAt    DateTime       @default(now())
+  valorHora    Decimal       @db.Decimal(12, 2)
+  valor        Decimal       @db.Decimal(12, 2)
+  recebidoEm   DateTime?     @db.Date
+  createdAt    DateTime      @default(now())
   createdBy    Int?
-  updatedAt    DateTime       @updatedAt
+  updatedAt    DateTime      @updatedAt
   updatedBy    Int?
   apontamentos Apontamento[]
   notaFiscal   NotaFiscal?
@@ -141,10 +149,10 @@ model Conta {
 }
 
 model Categoria {
-  id            Int            @id @default(autoincrement())
-  nome          String         @unique
-  ativa         Boolean        @default(true)
-  createdAt     DateTime       @default(now())
+  id            Int             @id @default(autoincrement())
+  nome          String          @unique
+  ativa         Boolean         @default(true)
+  createdAt     DateTime        @default(now())
   movimentacoes Movimentacao[]
   despesas      Despesa[]
   modelos       DespesaModelo[]
@@ -162,27 +170,27 @@ enum TipoMovimentacao {
 // valor > 0 = entrada na conta; valor < 0 = saída.
 // Movimentações de uma mesma operação (ex.: principal -> caixinha) compartilham `grupo`.
 model Movimentacao {
-  id              Int                @id @default(autoincrement())
-  grupo           String
-  contaId         Int
-  conta           Conta              @relation(fields: [contaId], references: [id], onDelete: Restrict)
-  data            DateTime           @db.Date
-  valor           Decimal            @db.Decimal(12, 2)
-  tipo            TipoMovimentacao
-  descricao       String
-  observacao      String?
-  categoriaId     Int?
-  categoria       Categoria?         @relation(fields: [categoriaId], references: [id], onDelete: SetNull)
-  faturamentoId   Int?               @unique
-  faturamento     Faturamento?       @relation(fields: [faturamentoId], references: [id], onDelete: Restrict)
-  despesaId       Int?               @unique
-  despesa         Despesa?           @relation(fields: [despesaId], references: [id], onDelete: Restrict)
-  ajusteDeGrupo   String?
-  createdAt       DateTime           @default(now())
-  updatedAt       DateTime           @updatedAt
-  createdBy       Int?
-  updatedBy       Int?
-  receitaPessoal  ReceitaPessoalPJ?
+  id             Int               @id @default(autoincrement())
+  grupo          String
+  contaId        Int
+  conta          Conta             @relation(fields: [contaId], references: [id], onDelete: Restrict)
+  data           DateTime          @db.Date
+  valor          Decimal           @db.Decimal(12, 2)
+  tipo           TipoMovimentacao
+  descricao      String
+  observacao     String?
+  categoriaId    Int?
+  categoria      Categoria?        @relation(fields: [categoriaId], references: [id], onDelete: SetNull)
+  faturamentoId  Int?              @unique
+  faturamento    Faturamento?      @relation(fields: [faturamentoId], references: [id], onDelete: Restrict)
+  despesaId      Int?              @unique
+  despesa        Despesa?          @relation(fields: [despesaId], references: [id], onDelete: Restrict)
+  ajusteDeGrupo  String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  createdBy      Int?
+  updatedBy      Int?
+  receitaPessoal ReceitaPessoalPJ?
 
   @@index([contaId, data])
   @@index([grupo])
@@ -310,12 +318,12 @@ model ReceitaPessoalPJ {
 // ---------------------------------------------------------------------------
 
 model ContaPessoal {
-  id            Int                       @id @default(autoincrement())
+  id            Int                        @id @default(autoincrement())
   nome          String
   descricao     String?
-  ativa         Boolean                   @default(true)
-  createdAt     DateTime                  @default(now())
-  updatedAt     DateTime                  @updatedAt
+  ativa         Boolean                    @default(true)
+  createdAt     DateTime                   @default(now())
+  updatedAt     DateTime                   @updatedAt
   createdBy     Int?
   updatedBy     Int?
   movimentacoes MovimentacaoContaPessoal[]
