@@ -3,34 +3,51 @@
 /* Tema escuro por classe (.dark no <html>), salvo no navegador. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Paleta 60/30/10: Areia Fina #efe8dc, Verde Pinho #1e4a3d, Abóbora Viva #f07a2b.
+   O abóbora (accent) não tem contraste para texto: use só como fundo ou marcador. */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.5 0 0);
-  --border: oklch(0.91 0 0);
-  --primary: oklch(0.42 0.12 250);
-  --primary-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.55 0.2 27);
-  --warning: oklch(0.75 0.15 75);
-  --success: oklch(0.55 0.13 150);
-  --ring: oklch(0.6 0.1 250);
+  color-scheme: light;
+  --background: #efe8dc;
+  --foreground: #2b2a25;
+  --card: #fbf8f2;
+  --muted: #e6ddcd;
+  --muted-foreground: #5f594d;
+  --border: #dcd2c1;
+  --primary: #1e4a3d;
+  --primary-foreground: #efe8dc;
+  --button: #1e4a3d;
+  --button-foreground: #efe8dc;
+  --accent: #f07a2b;
+  --accent-foreground: #2e1706;
+  --sidebar: #1e4a3d;
+  --sidebar-foreground: #b9ccc0;
+  --sidebar-active: #efe8dc;
+  --sidebar-muted: #2f5a4c;
+  --destructive: #a8281f;
+  --destructive-foreground: #ffffff;
+  --warning: #d9a21b;
+  --success: #2f6b3a;
+  --ring: #3f8069;
 }
 
+/* Grafite neutro no lugar do areia; menu e abóbora são os mesmos do tema claro. */
 .dark {
-  --background: oklch(0.16 0 0);
-  --foreground: oklch(0.96 0 0);
-  --card: oklch(0.2 0 0);
-  --muted: oklch(0.26 0 0);
-  --muted-foreground: oklch(0.7 0 0);
-  --border: oklch(0.32 0 0);
-  --primary: oklch(0.7 0.12 250);
-  --primary-foreground: oklch(0.16 0 0);
-  --destructive: oklch(0.65 0.2 27);
-  --warning: oklch(0.8 0.15 75);
-  --success: oklch(0.7 0.13 150);
-  --ring: oklch(0.6 0.1 250);
+  color-scheme: dark;
+  --background: #18181a;
+  --foreground: #efe8dc;
+  --card: #222225;
+  --muted: #323236;
+  --muted-foreground: #ababb0;
+  --border: #3a3a3f;
+  --primary: #8cc5ae;
+  --primary-foreground: #18181a;
+  --button: #2f6b58;
+  --button-foreground: #efe8dc;
+  --destructive: #f28b7d;
+  --destructive-foreground: #18181a;
+  --warning: #e3b341;
+  --success: #86c98f;
+  --ring: #8cc5ae;
 }
 
 @theme inline {
@@ -42,14 +59,26 @@
   --color-border: var(--border);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-button: var(--button);
+  --color-button-foreground: var(--button-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-muted: var(--sidebar-muted);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-warning: var(--warning);
   --color-success: var(--success);
   --color-ring: var(--ring);
 }
 
-* {
-  border-color: var(--border);
+/* Na camada base, para que classes como border-accent possam sobrepor. */
+@layer base {
+  * {
+    border-color: var(--border);
+  }
 }
 
 body {

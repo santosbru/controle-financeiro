@@ -7,6 +7,7 @@ import { compararMes, dataDb, dataIso, formatarData, hoje, hojeDb, lerAnoMes, me
 import { formatarBRL } from "@/lib/dinheiro";
 import { formatarDuracao, formatarHora } from "@/lib/horas";
 import { exigir } from "@/lib/sessao";
+import { cn } from "@/lib/utils";
 import { listarMes, resumoFechamento, STATUS_LABEL } from "@/modulos/apontamentos/servico";
 import { acaoCancelarFechamento, acaoCriar, acaoEditar, acaoExcluir, acaoFechar, acaoStatus } from "./acoes";
 import { OcultarValores } from "./ocultar-valores";
@@ -39,6 +40,24 @@ export default async function Apontamentos({ searchParams }: PageProps<"/apontam
         <PageTitle>Apontamentos</PageTitle>
         <SeletorMes m={m} base="/apontamentos" />
       </div>
+
+      <section aria-label="Resumo de horas por status" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {RESUMO_STATUS.map((s) => {
+          const t = r.porStatus[s.chave];
+          return (
+            <Card key={s.chave} className="py-3">
+              <p className="text-xs text-muted-foreground">{s.rotulo}</p>
+              <p className={cn("tabular text-xl font-semibold", s.chave === "COM_ERRO" && t.apontamentos > 0 && "text-destructive")}>
+                {formatarDuracao(t.minutos)}
+              </p>
+              <p className="tabular text-xs text-muted-foreground">
+                {t.apontamentos} {t.apontamentos === 1 ? "apontamento" : "apontamentos"}
+                {s.chave === "OK" && " · entram no faturamento"}
+              </p>
+            </Card>
+          );
+        })}
+      </section>
 
       {bloqueado && <Aviso>Este mês está fechado: os apontamentos são somente leitura.</Aviso>}
 
@@ -177,25 +196,6 @@ export default async function Apontamentos({ searchParams }: PageProps<"/apontam
         <CardTitle>Fechamento de {nomeMes(m)}</CardTitle>
         <div className="grid gap-1 text-sm">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            {RESUMO_STATUS.map((s, i) => {
-              const t = r.porStatus[s.chave];
-              return (
-                <span key={s.chave} className="inline-flex items-center gap-x-2">
-                  {i > 0 && (
-                    <span aria-hidden className="text-muted-foreground">
-                      ·
-                    </span>
-                  )}
-                  <span>
-                    {s.rotulo}: <strong className="tabular">{formatarDuracao(t.minutos)}</strong>{" "}
-                    <span className="tabular text-muted-foreground">({t.apontamentos})</span>
-                  </span>
-                </span>
-              );
-            })}
-            <span aria-hidden className="text-muted-foreground">
-              ·
-            </span>
             <OcultarValores
               valorHora={r.valorHora ? formatarBRL(r.valorHora) : "não definido"}
               valor={r.valor ? formatarBRL(r.valor) : "—"}
@@ -259,7 +259,7 @@ export default async function Apontamentos({ searchParams }: PageProps<"/apontam
             >
               <input type="hidden" name="ano" value={m.ano} />
               <input type="hidden" name="mes" value={m.mes} />
-              <Button type="submit" className="justify-self-start">
+              <Button type="submit" variant="accent" className="justify-self-start">
                 Fechar mês
               </Button>
             </FormAcao>

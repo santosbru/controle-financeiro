@@ -21,7 +21,7 @@ function Valor({ c, despesa }: { c: Celula; despesa: boolean }) {
   return (
     <div
       className={cn(
-        "tabular border-l-2 px-1 py-1 text-right",
+        "tabular border-l-2 border-l-transparent px-1 py-1 text-right",
         despesa && c.valor && cor,
         c.vencido && "text-destructive",
       )}
@@ -56,8 +56,8 @@ function Grupo({
       </tr>
       {linhas.map((l) => (
         <tr key={l.id} className="border-b">
-          <td className="sticky left-0 z-10 w-6 bg-background" />
-          <td className="sticky left-6 z-10 max-w-48 bg-background px-2 py-1">
+          <td className="sticky left-0 z-10 w-6 bg-card" />
+          <td className="sticky left-6 z-10 max-w-48 bg-card px-2 py-1">
             <div className="truncate font-medium" title={l.descricao}>
               {l.descricao}
             </div>
@@ -78,8 +78,8 @@ function Grupo({
         </tr>
       ))}
       <tr className="border-b font-semibold">
-        <td className="sticky left-0 z-10 bg-background" />
-        <td className="sticky left-6 z-10 bg-background px-2 py-1">Total de {titulo.toLowerCase()}</td>
+        <td className="sticky left-0 z-10 bg-card" />
+        <td className="sticky left-6 z-10 bg-card px-2 py-1">Total de {titulo.toLowerCase()}</td>
         <td />
         {total.map((t, i) => (
           <td key={i} className="tabular px-1 text-right">
@@ -228,8 +228,8 @@ export default async function Pessoal({ searchParams }: PageProps<"/pessoal/plan
             <Grupo titulo="Despesas" linhas={p.despesas} total={p.totalDespesas} mesSel={mesSel} />
             <Grupo titulo="Receitas" linhas={p.receitas} total={p.totalReceitas} mesSel={mesSel} />
             <tr className="border-b font-semibold">
-              <td className="sticky left-0 z-10 bg-background" />
-              <td className="sticky left-6 z-10 bg-background px-2 py-1">Resultado</td>
+              <td className="sticky left-0 z-10 bg-card" />
+              <td className="sticky left-6 z-10 bg-card px-2 py-1">Resultado</td>
               <td />
               {p.resultado.map((r, i) => (
                 <td key={i} className={cn("tabular px-1 text-right", r.isNegative() && "text-destructive")}>
@@ -238,8 +238,8 @@ export default async function Pessoal({ searchParams }: PageProps<"/pessoal/plan
               ))}
             </tr>
             <tr className="font-semibold">
-              <td className="sticky left-0 z-10 bg-background" />
-              <td className="sticky left-6 z-10 bg-background px-2 py-1">Saldo acumulado</td>
+              <td className="sticky left-0 z-10 bg-card" />
+              <td className="sticky left-6 z-10 bg-card px-2 py-1">Saldo acumulado</td>
               <td />
               {p.saldoAcumulado.map((r, i) => (
                 <td key={i} className={cn("tabular px-1 py-1 text-right", r.isNegative() && "text-destructive")}>

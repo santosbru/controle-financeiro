@@ -9,10 +9,11 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:opacity-90",
-        outline: "border bg-background hover:bg-muted",
+        default: "bg-button text-button-foreground hover:opacity-90",
+        accent: "bg-accent text-accent-foreground hover:opacity-90",
+        outline: "border bg-card hover:bg-muted",
         ghost: "hover:bg-muted",
-        destructive: "bg-destructive text-white hover:opacity-90",
+        destructive: "bg-destructive text-destructive-foreground hover:opacity-90",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
@@ -35,7 +36,7 @@ export function Button({
 }
 
 const campo =
-  "h-9 w-full rounded-md border bg-background px-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60";
+  "h-9 w-full rounded-md border bg-card px-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60";
 
 export function Input({ className, ...props }: React.ComponentProps<"input">) {
   return <input className={cn(campo, className)} {...props} />;
@@ -54,7 +55,7 @@ export function Label({ className, ...props }: React.ComponentProps<"label">) {
 }
 
 export function Card({ className, ...props }: React.ComponentProps<"section">) {
-  return <section className={cn("rounded-lg border bg-card p-4 shadow-sm", className)} {...props} />;
+  return <section className={cn("rounded-xl border bg-card p-4 shadow-xs", className)} {...props} />;
 }
 
 export function CardTitle({ className, ...props }: React.ComponentProps<"h2">) {

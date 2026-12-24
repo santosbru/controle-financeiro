@@ -57,14 +57,14 @@ export function Shell({
     <div className="flex min-h-screen">
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-30 w-60 border-r bg-card transition-transform md:sticky md:top-0 md:h-screen md:translate-x-0",
+          "fixed inset-y-0 left-0 z-30 w-60 border-r bg-sidebar text-sidebar-foreground transition-transform md:sticky md:top-0 md:h-screen md:translate-x-0",
           movel ? "translate-x-0" : "-translate-x-full",
           "[.menu-fechado_&]:md:hidden",
         )}
         aria-label="Menu principal"
       >
-        <div className="flex h-14 items-center border-b px-4 font-semibold">Financeiro</div>
-        <nav className="grid gap-0.5 overflow-y-auto p-2 text-sm" onClick={(e) => (e.target as HTMLElement).closest("a") && setMovel(false)}>
+        <div className="flex h-14 items-center border-b border-sidebar-muted px-4 font-semibold text-sidebar-active">Financeiro</div>
+        <nav className="grid gap-0.5 overflow-y-auto py-2 pr-2 text-sm" onClick={(e) => (e.target as HTMLElement).closest("a") && setMovel(false)}>
           {itens.map((i) => {
             const Icone = ICONES[i.icone];
             return (
@@ -72,19 +72,19 @@ export function Shell({
                 <Link
                   href={i.href}
                   className={cn(
-                    "flex items-center gap-2 rounded-md px-3 py-2 hover:bg-muted",
-                    ativo(i.href) && "bg-muted font-medium",
+                    "flex items-center gap-2 border-l-3 border-transparent px-3 py-2 hover:bg-sidebar-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
+                    ativo(i.href) && "border-accent bg-sidebar-muted font-medium text-sidebar-active",
                   )}
                 >
                   <Icone className="h-4 w-4" /> {i.nome}
                 </Link>
                 {i.icone === "pj" && path.startsWith("/pj") && (
-                  <div className="ml-6 grid border-l pl-2">
+                  <div className="ml-6 grid border-l border-sidebar-muted pl-2">
                     {SUBMENU_PJ.map((s) => (
                       <Link
                         key={s.href}
                         href={s.href}
-                        className={cn("rounded-md px-2 py-1.5 hover:bg-muted", path === s.href && "font-medium text-primary")}
+                        className={cn("rounded-md px-2 py-1.5 hover:bg-sidebar-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent", path === s.href && "font-medium text-sidebar-active")}
                       >
                         {s.nome}
                       </Link>
@@ -92,12 +92,12 @@ export function Shell({
                   </div>
                 )}
                 {i.icone === "pessoal" && path.startsWith("/pessoal") && (
-                  <div className="ml-6 grid border-l pl-2">
+                  <div className="ml-6 grid border-l border-sidebar-muted pl-2">
                     {SUBMENU_PESSOAL.map((s) => (
                       <Link
                         key={s.href}
                         href={s.href}
-                        className={cn("rounded-md px-2 py-1.5 hover:bg-muted", path === s.href && "font-medium text-primary")}
+                        className={cn("rounded-md px-2 py-1.5 hover:bg-sidebar-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent", path === s.href && "font-medium text-sidebar-active")}
                       >
                         {s.nome}
                       </Link>

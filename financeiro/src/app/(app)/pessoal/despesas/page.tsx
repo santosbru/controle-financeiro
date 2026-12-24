@@ -67,7 +67,7 @@ function Abas({ m, aba }: { m: AnoMes; aba: "mes" | "recorrentes" }) {
       href={urlAba(m, id)}
       className={cn(
         "rounded-md px-3 py-1.5 text-sm",
-        aba === id ? "bg-primary text-primary-foreground" : "border hover:bg-muted",
+        aba === id ? "bg-button text-button-foreground" : "border hover:bg-muted",
       )}
       aria-current={aba === id ? "page" : undefined}
     >
@@ -84,7 +84,7 @@ function Abas({ m, aba }: { m: AnoMes; aba: "mes" | "recorrentes" }) {
 
 function Totais({ mes }: { mes: MesDoAno }) {
   return (
-    <Card className="grid gap-1 p-3 text-sm sm:grid-cols-2">
+    <Card className="grid gap-x-8 gap-y-1 p-3 text-sm sm:grid-cols-2">
       <div className="flex justify-between">
         <span>Total de despesas</span>
         <span className="tabular font-semibold">{formatarBRL(mes.totalDespesas)}</span>
@@ -452,7 +452,7 @@ function Recorrentes({
   inicio: AnoMes;
 }) {
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <p className="text-sm text-muted-foreground">
         Compromissos do mês de {nomeMes(c.mesAtual)}. Recorrências sem fim continuam todo mês; parcelamentos têm início e
         fim. Linhas sem recorrência aparecem como <strong>Sem recorrência</strong>, podem ser configuradas em{" "}
@@ -513,7 +513,7 @@ async function ConteudoMes({
   const mes = await mesDoAno(db, m, ctx);
   const editavel = mesEditavel(m, ctx.agora);
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <p className="text-sm text-muted-foreground">
         Aqui você edita despesas, receitas, valores e pagamentos de {nomeMes(m)}.
         {!editavel && " Este mês está fora da janela de edição e aparece somente para leitura."}
