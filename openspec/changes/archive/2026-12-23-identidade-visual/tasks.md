@@ -18,5 +18,7 @@
 - [x] 3.1 Rodar lint, tipos, build e `openspec validate identidade-visual --strict`
 - [x] 3.2 Conferir contraste e aparência dos componentes nos dois temas, em desktop e celular
   - Conferido com uma página temporária de componentes, sem banco; menor contraste medido: 4,57:1.
-- [ ] 3.3 Rodar `npm test` (exige o banco de testes em `127.0.0.1:55432`)
-- [ ] 3.4 Conferir as telas reais com dados
+- [x] 3.3 Rodar `npm test` (exige o banco de testes em `127.0.0.1:55432`)
+  - Nesta branch, baseada na `main`: 7 arquivos e 80 testes passando, no banco `financeiro_test`.
+- [x] 3.4 Conferir as telas reais com dados
+  - Validado pelo usuário na branch `stile`; nesta branch, as telas antigas de Finanças pessoais não foram conferidas.
