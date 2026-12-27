@@ -286,6 +286,7 @@ export const LinhaPessoalScalarFieldEnum = {
   inicioMes: 'inicioMes',
   fimAno: 'fimAno',
   fimMes: 'fimMes',
+  geradoAteAno: 'geradoAteAno',
   diaVencimento: 'diaVencimento',
   sistema: 'sistema',
   encerradaAno: 'encerradaAno',

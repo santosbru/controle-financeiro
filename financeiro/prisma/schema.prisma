@@ -269,6 +269,8 @@ model LinhaPessoal {
   inicioMes     Int?
   fimAno        Int?
   fimMes        Int?
+  // Último ano com os meses do compromisso já gerados.
+  geradoAteAno  Int?
   diaVencimento Int?
   sistema       String?              @unique
   encerradaAno  Int?

@@ -386,8 +386,17 @@ Decididas em 08/12/2026:
   Investimentos, Família.
 - Linhas reordenáveis manualmente dentro do grupo.
 - Valores preenchidos e editados mês a mês na sub-aba **Do mês**.
-- A lista do Mês mostra também linhas ainda sem valor no mês, para
-  permitir o preenchimento.
+- Cada linha aparece no Mês e na Anual só no período dela:
+  - **avulsa:** somente nos meses com valor;
+  - **recorrente:** do início em diante, até ser encerrada;
+  - **parcelada:** do início ao fim, inclusive;
+  - um mês com valor sempre mostra a linha, exceto após o encerramento, que
+    apaga os valores.
+- Adicionar uma linha avulsa exige valor maior que zero, gravado somente no
+  mês aberto.
+- Uma avulsa idêntica (grupo, Tipo/Origem, Descrição e dia de vencimento) sem
+  valor no mês é reaproveitada em vez de criar outra linha.
+- Reordenar considera somente as linhas visíveis no mês.
 - A janela de edição (seção 5.9) vale para valores, status, linhas e
   compromissos.
 
@@ -402,8 +411,9 @@ Decididas em 08/12/2026:
 
 ### 5.4 Recorrências e parcelamentos
 
-Cada linha pode representar um compromisso, configurado na sub-aba
-**Recorrentes** da tela Mês:
+Uma linha pode representar um compromisso, configurado na sub-aba
+**Recorrentes** da tela Mês ou, nas avulsas, em **Editar** na sub-aba
+**Do mês**:
 
 - **Recorrência sem fim:** valor e mês de início, sem fim. O sistema
   preenche os meses vazios a partir do início e continua todo mês enquanto
@@ -418,8 +428,9 @@ Cada linha pode representar um compromisso, configurado na sub-aba
   congelados.
 - Nunca são preenchidos meses bloqueados pela janela de edição. Se o
   início for anterior à janela, o valor começa no primeiro mês editável.
-- O fim de um parcelamento **não encerra a linha**: ela continua visível
-  com o histórico e a situação **Encerrado**.
+- O fim de um parcelamento **não encerra a linha**: ela deixa de aparecer
+  nos meses seguintes, mantém o histórico e continua em Recorrentes com a
+  situação **Encerrado**.
 - Encerrar o compromisso para as cobranças futuras e mantém os valores já
   lançados.
 - **Total da dívida:**
@@ -430,11 +441,10 @@ Cada linha pode representar um compromisso, configurado na sub-aba
     recorrências sem fim já iniciadas no mês corrente (recorrência com
     início futuro ainda não conta);
   - recorrências sem fim não entram na dívida finita.
-- Linhas sem recorrência aparecem em Recorrentes como **Sem recorrência**
-  e podem ser configuradas ou excluídas no próprio item.
-- Linhas encerradas aparecem em Recorrentes como **Linha encerrada** e
-  podem ser reabertas; ao reabrir voltam a aparecer em todos os meses como
-  **Sem recorrência**, para reconfigurar o compromisso.
+- Linhas avulsas não aparecem entre os compromissos.
+- **Fora de uso**, em Recorrentes, reúne as linhas encerradas e as linhas sem
+  compromisso e sem nenhum valor. As sem valor podem ser configuradas ou
+  excluídas; as encerradas podem ser reabertas e voltam como avulsas.
 - Também é possível preencher valores manualmente.
 
 ### 5.5 Receitas pessoais

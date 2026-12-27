@@ -108,6 +108,10 @@ nem meses anteriores. Cada mês MUST continuar editável individualmente.
 - **WHEN** uma recorrência de R$ 14,00 está ativa desde março
 - **THEN** os meses de março em diante continuam recebendo o valor enquanto a recorrência não for encerrada
 
+#### Scenario: Recorrência atravessa os anos
+- **WHEN** uma recorrência sem fim foi criada em dezembro de 2026 e o usuário consulta 2028 já em 2027 ou depois
+- **THEN** os meses editáveis de 2028 aparecem com o valor da recorrência, exceto os que o usuário alterou ou apagou
+
 ### Requirement: Percentual das despesas
 O sistema MUST mostrar, para cada despesa, o percentual que ela representa no
 total de despesas do mês selecionado. Na tela Mês, o mês selecionado é o mês em

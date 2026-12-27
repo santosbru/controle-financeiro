@@ -458,7 +458,8 @@ acesso ao módulo:
 - A Anual é **somente leitura**: mostra o ano inteiro, mas não altera
   valores, status, linhas nem compromissos. Toda edição fica no **Mês**.
 - Existe **uma planilha só, compartilhada** por todos com acesso ao módulo.
-- Cada ano tem sua própria visão, de janeiro a dezembro.
+- Cada ano tem sua própria visão, de janeiro a dezembro, só com as linhas
+  que têm valor ou compromisso naquele ano.
 - Ao trocar de ano, o **mês de referência** escolhido é mantido.
 
 Estrutura:
@@ -474,13 +475,29 @@ Estrutura:
 
 - Tipo/Origem e Descrição são livres (exemplos de despesa: Fixa,
   Transporte, Alimentação, Veículo, Investimentos, Família).
-- As linhas são criadas e editadas na aba **Mês**, no quadro
-  **Nova linha** e no menu ⋯ de cada linha. Pelo menu você edita
-  Tipo/Origem, descrição e dia de vencimento, muda a ordem (setas),
-  encerra, reabre ou exclui a linha.
+- **Quando cada linha aparece:**
+
+  | Tipo | Aparece |
+  |---|---|
+  | **Avulsa** | Só nos meses em que tem valor. |
+  | **Recorrente** | Do mês de início em diante, até ser encerrada. |
+  | **Parcelada** | Da primeira à última parcela. |
+
+  Um mês com valor digitado sempre mostra a linha.
+- **Despesa ou receita avulsa:** na aba **Mês**, abra o mês desejado e use o
+  quadro **Nova linha**, informando a descrição e o valor. O lançamento vale
+  só para aquele mês. Se você repetir uma avulsa idêntica (grupo,
+  Tipo/Origem, descrição e dia de vencimento) em outro mês, o sistema usa a
+  mesma linha, e ela aparece uma única vez na Anual.
+- **Contas de todo mês com valor variável** (luz, água): cadastre em
+  **Recorrentes** com um valor estimado e ajuste o valor em cada mês.
+- As setas mudam a ordem das linhas. Em **Editar** você altera
+  Tipo/Origem, descrição e dia de vencimento, encerra ou exclui a linha.
+  Nas avulsas, também pode **torná-la recorrente ou parcelada**; os valores
+  já lançados são mantidos.
 - Para preencher um valor, digite na célula do mês (ex.: `1.200,00`) e
   saia do campo ou tecle Enter: ele é salvo na hora. Apague o conteúdo
-  para limpar o mês.
+  para limpar o mês. Uma avulsa sem valor sai da lista daquele mês.
 - **Excluir ou encerrar uma linha:**
   - linha sem valores em meses bloqueados: pode ser excluída, com
     confirmação;
@@ -499,8 +516,7 @@ Estrutura:
 
 ### 7.3 Valores recorrentes e parcelamentos
 
-Na aba **Mês**, a sub-aba **Recorrentes** representa cada linha como um
-compromisso:
+Na aba **Mês**, a sub-aba **Recorrentes** reúne os compromissos:
 
 - **Recorrência sem fim:** informe o valor e o mês de início, e deixe o
   fim vazio. O sistema preenche os meses vazios a partir do início e
@@ -515,8 +531,9 @@ compromisso:
 - Se o início for anterior ao primeiro mês editável, os meses já
   bloqueados não são preenchidos; o valor começa no primeiro mês da
   janela de edição.
-- Ao terminar o parcelamento, a linha continua visível com o histórico e
-  a situação **Encerrado**.
+- Ao terminar o parcelamento, a linha deixa de aparecer nos meses
+  seguintes. O histórico é mantido e ela continua em **Recorrentes** com a
+  situação **Encerrado**.
 - Os valores que vieram do compromisso aparecem como **(valor do
   compromisso)**.
 
@@ -595,15 +612,15 @@ sub-abas:
 
 - **Do mês:** lista as despesas e as receitas do mês, com vencimento,
   Tipo/Origem, valor, status e percentual das despesas. Aqui você altera o
-  valor daquele mês, marca ou desmarca pagamentos, cria linhas e usa o
-  menu ⋯ para editar, reordenar, encerrar ou excluir uma linha.
+  valor daquele mês, marca ou desmarca pagamentos, cria linhas avulsas
+  e pode editar, reordenar, encerrar ou excluir uma linha.
 - **Recorrentes:** cadastra e edita os compromissos (seção 7.10).
 
 Regras da sub-aba **Do mês**:
 
 - Use as setas para navegar entre os meses.
-- A lista mostra também linhas ainda sem valor no mês, para você
-  preencher.
+- A lista mostra só as linhas que pertencem ao mês (seção 7.2). Um
+  compromisso ativo aparece mesmo que você tenha apagado o valor do mês.
 - Os totais de despesas e receitas, o resultado e o saldo acumulado
   aparecem abaixo das listas.
 - Meses fora da janela de edição (seção 7.2) aparecem **somente para
@@ -611,23 +628,23 @@ Regras da sub-aba **Do mês**:
 
 ### 7.10 Recorrentes e total da dívida
 
-A sub-aba **Recorrentes** lista as linhas de despesas e de receitas
+A sub-aba **Recorrentes** lista os compromissos de despesas e de receitas
 separadamente. Cada item mostra descrição, Tipo/Origem, valor, início, fim
-(ou **sem fim**) e situação. Linhas que ainda não têm recorrência aparecem
-como **Sem recorrência** e podem ser configuradas pelo próprio item, em
-**Editar**.
+(ou **sem fim**) e situação. As linhas avulsas não aparecem aqui.
 
 - **Novo compromisso:** escolha o grupo, informe Tipo/Origem, descrição,
   valor, início e, se for parcelamento, o fim.
 - **Editar:** altera valor, início e fim do compromisso.
 - **Encerrar compromisso:** para as cobranças futuras e mantém os valores
-  já lançados. A linha continua na planilha com o histórico.
+  já lançados. A linha passa a ser avulsa: aparece só nos meses com valor.
 - **Excluir:** remove a linha e todos os valores dela, com confirmação.
   Se houver valores em meses bloqueados a exclusão é recusada; nesse caso
-  use **Encerrar** na sub-aba Do mês (a linha fica como **Linha encerrada**).
-- **Reabrir:** aparece nas linhas **encerradas**; a linha volta a aparecer
-  em todos os meses e fica como **Sem recorrência** para você configurar o
-  compromisso novamente em **Editar**.
+  use **Encerrar** na sub-aba Do mês (a linha vai para **Fora de uso**).
+- **Fora de uso:** lista recolhida no fim da tela, com as linhas encerradas
+  e as que não têm compromisso nem valor. Nela você pode **Editar** para
+  configurar um compromisso ou **Excluir**. Ela só aparece quando há linhas.
+- **Reabrir:** aparece nas linhas **encerradas**; a linha volta como avulsa,
+  nos meses em que tem valor.
 - A linha **Salário** aparece somente para leitura: ela vem da PJ e não
   aceita recorrência nem parcelamento.
 
@@ -735,6 +752,7 @@ Não na primeira versão.
 | **Transferência para o pessoal** | Saída da PJ que vira receita na linha Salário. |
 | **Lançamento de ajuste** | Correção de um lançamento de mês anterior, feita no mês atual. |
 | **Competência** | Mês ao qual um valor pertence (para despesas da PJ, o mês do vencimento). |
+| **Linha avulsa** | Linha pessoal sem recorrência nem parcelamento; aparece só nos meses com valor. |
 | **Compromisso** | Recorrência sem fim ou parcelamento configurado em uma linha pessoal. |
 | **Recorrência sem fim** | Compromisso com valor e início, sem mês de término; continua todo mês. |
 | **Parcelamento** | Compromisso com valor, início e fim; vale somente no período. |

@@ -18,8 +18,8 @@ import {
   mesEditavel,
 } from "@/modulos/financas-pessoais/servico";
 import {
+  acaoAdicionarAvulsa,
   acaoCriarCompromisso,
-  acaoCriarLinha,
   acaoEditarCompromisso,
   acaoEncerrarCompromisso,
   acaoExcluirLinha,
@@ -59,6 +59,12 @@ function dadosCelula(l: LinhaDoMes, m: AnoMes): DadosCelula {
     doPadrao: l.doPadrao,
     dica: l.sistema ? "Valor vindo de Finanças PJ (transferências para o pessoal). Corrija na PJ." : undefined,
   };
+}
+
+/** A `key` recria a célula ao trocar de mês ou de valor; sem ela o campo manteria o texto do mês anterior. */
+function CelulaDoMes({ l, m }: { l: LinhaDoMes; m: AnoMes }) {
+  const d = dadosCelula(l, m);
+  return <Celula key={`${m.ano}-${m.mes}-${d.texto}`} d={d} salvar={acaoValor} marcar={acaoPago} />;
 }
 
 function Abas({ m, aba }: { m: AnoMes; aba: "mes" | "recorrentes" }) {
@@ -138,7 +144,7 @@ function TabelaDespesas({ mes, m }: { mes: Awaited<ReturnType<typeof mesDoAno>>;
               </Td>
               <Td className="text-muted-foreground">{d.tipoOrigem || "—"}</Td>
               <Td className="min-w-28">
-                <Celula d={dadosCelula(d, m)} salvar={acaoValor} marcar={acaoPago} />
+                <CelulaDoMes l={d} m={m} />
                 {d.pagoEm && <div className="text-right text-xs text-muted-foreground">pago em {formatarData(d.pagoEm)}</div>}
               </Td>
               <Td>
@@ -149,7 +155,7 @@ function TabelaDespesas({ mes, m }: { mes: Awaited<ReturnType<typeof mesDoAno>>;
                 <MenuLinha
                   l={d}
                   inicioJanela={mes.inicioJanela}
-                  ano={m.ano}
+                  m={m}
                   diaVencimentoPadrao={mes.diaVencimentoPadrao}
                   urlRecorrentes={urlAba(m, "recorrentes")}
                 />
@@ -192,13 +198,13 @@ function TabelaReceitas({ mes, m }: { mes: Awaited<ReturnType<typeof mesDoAno>>;
               </Td>
               <Td className="text-muted-foreground">{r.tipoOrigem || "—"}</Td>
               <Td className="min-w-28">
-                <Celula d={dadosCelula(r, m)} salvar={acaoValor} marcar={acaoPago} />
+                <CelulaDoMes l={r} m={m} />
               </Td>
               <Td className="text-right">
                 <MenuLinha
                   l={r}
                   inicioJanela={mes.inicioJanela}
-                  ano={m.ano}
+                  m={m}
                   diaVencimentoPadrao={mes.diaVencimentoPadrao}
                   urlRecorrentes={urlAba(m, "recorrentes")}
                 />
@@ -211,12 +217,14 @@ function TabelaReceitas({ mes, m }: { mes: Awaited<ReturnType<typeof mesDoAno>>;
   );
 }
 
-function FormNovaLinha() {
+function FormNovaLinha({ m }: { m: AnoMes }) {
   return (
     <Card>
-      <CardTitle>Nova linha</CardTitle>
-      <FormAcao action={acaoCriarLinha} limpar>
-        <div className="grid gap-3 sm:grid-cols-4 sm:items-end">
+      <CardTitle>Nova linha em {nomeMes(m)}</CardTitle>
+      <FormAcao action={acaoAdicionarAvulsa} limpar>
+        <input type="hidden" name="ano" value={m.ano} />
+        <input type="hidden" name="mes" value={m.mes} />
+        <div className="grid gap-3 sm:grid-cols-3 sm:items-end lg:grid-cols-5">
           <Label>
             Grupo
             <Select name="grupo" defaultValue="DESPESA">
@@ -230,7 +238,11 @@ function FormNovaLinha() {
           </Label>
           <Label>
             Descrição
-            <Input name="descricao" placeholder="Ex.: Aluguel" required />
+            <Input name="descricao" placeholder="Ex.: Presente" required />
+          </Label>
+          <Label>
+            Valor
+            <Input name="valor" inputMode="decimal" placeholder="0,00" required />
           </Label>
           <Label>
             Dia de vencimento (opcional)
@@ -242,7 +254,11 @@ function FormNovaLinha() {
         </Button>
       </FormAcao>
       <p className="mt-2 text-xs text-muted-foreground">
-        O valor do mês é editado na lista. Valor recorrente, início e fim ficam na sub-aba Recorrentes.
+        A linha aparece só em {nomeMes(m)}. Para contas de todo mês, mesmo com valor variável, ou parceladas, use{" "}
+        <Link href={urlAba(m, "recorrentes")} className="text-primary hover:underline">
+          Recorrentes
+        </Link>
+        .
       </p>
     </Card>
   );
@@ -455,9 +471,7 @@ function Recorrentes({
     <div className="grid grid-cols-1 gap-4">
       <p className="text-sm text-muted-foreground">
         Compromissos do mês de {nomeMes(c.mesAtual)}. Recorrências sem fim continuam todo mês; parcelamentos têm início e
-        fim. Linhas sem recorrência aparecem como <strong>Sem recorrência</strong>, podem ser configuradas em{" "}
-        <strong>Editar</strong> e excluídas em <strong>Excluir</strong>. Linhas encerradas podem ser reabertas em{" "}
-        <strong>Reabrir</strong>. Valores já lançados continuam editáveis mês a mês na sub-aba{" "}
+        fim. Linhas avulsas ficam somente nos meses em que têm valor. Valores já lançados continuam editáveis mês a mês na sub-aba{" "}
         <Link href={urlAba(m, "mes")} className="text-primary hover:underline">
           Do mês
         </Link>
@@ -466,6 +480,15 @@ function Recorrentes({
       <FormNovoCompromisso m={m} inicioJanela={inicio} />
       <GrupoCompromissos titulo="Despesas" lista={c.despesas} />
       <GrupoCompromissos titulo="Receitas" lista={c.receitas} />
+      {c.foraDeUso.length > 0 && (
+        <details>
+          <summary className="cursor-pointer text-sm font-medium">Fora de uso ({c.foraDeUso.length})</summary>
+          <p className="my-2 text-sm text-muted-foreground">
+            Linhas encerradas ou sem nenhum valor. Configure um compromisso em Editar, reabra ou exclua.
+          </p>
+          <GrupoCompromissos titulo="Fora de uso" lista={c.foraDeUso} />
+        </details>
+      )}
       <Card className="grid gap-1 p-3 text-sm">
         <div className="flex justify-between">
           <span>Compromisso recorrente / mês</span>
@@ -521,7 +544,7 @@ async function ConteudoMes({
       <TabelaDespesas mes={mes} m={m} />
       <TabelaReceitas mes={mes} m={m} />
       <Totais mes={mes} />
-      {editavel && <FormNovaLinha />}
+      {editavel && <FormNovaLinha m={m} />}
     </div>
   );
 }

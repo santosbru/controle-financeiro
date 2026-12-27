@@ -1,4 +1,4 @@
-import type { DbOuTx } from "@/lib/db";
+import type { Db, DbOuTx } from "@/lib/db";
 import {
   type AnoMes,
   compararDia,
@@ -40,7 +40,7 @@ function exigirEditavel(m: AnoMes, agora: Date) {
   }
 }
 
-/** A linha aparece no mês? (linhas encerradas somem a partir do mês de encerramento). */
+/** A linha aceita valor no mês? (linhas encerradas param no mês de encerramento). Para exibir, use `linhaNoMes`. */
 export function linhaVisivel(l: { encerradaAno: number | null; encerradaMes: number | null }, m: AnoMes): boolean {
   if (l.encerradaAno == null || l.encerradaMes == null) return true;
   return compararMes(m, { ano: l.encerradaAno, mes: l.encerradaMes }) < 0;
@@ -65,6 +65,29 @@ export function inicioDoCompromisso(l: LinhaComPeriodo): AnoMes | null {
 export function fimDoCompromisso(l: LinhaComPeriodo): AnoMes | null {
   if (l.fimAno == null || l.fimMes == null) return null;
   return { ano: l.fimAno, mes: l.fimMes };
+}
+
+type LinhaExibida = LinhaComPeriodo & {
+  sistema: string | null;
+  valorPadrao: unknown;
+  encerradaAno: number | null;
+  encerradaMes: number | null;
+};
+
+/** Linha avulsa: sem recorrência nem parcelamento. */
+export function ehAvulsa(l: Pick<LinhaExibida, "sistema" | "valorPadrao" | "inicioAno">): boolean {
+  return !l.sistema && l.valorPadrao == null && l.inicioAno == null;
+}
+
+/** A linha aparece no mês? Avulsa: só com valor. Recorrente: do início em diante. Parcelada: do início ao fim. */
+export function linhaNoMes(l: LinhaExibida, m: AnoMes, temValor: boolean): boolean {
+  if (l.sistema) return true;
+  if (!linhaVisivel(l, m)) return false;
+  if (temValor) return true;
+  if (ehAvulsa(l)) return false;
+  const inicio = inicioDoCompromisso(l);
+  const fim = fimDoCompromisso(l);
+  return (!inicio || compararMes(m, inicio) >= 0) && (!fim || compararMes(m, fim) <= 0);
 }
 
 function validarPeriodo(inicio: AnoMes | null, fim: AnoMes | null) {
@@ -143,6 +166,38 @@ export async function criarLinha(db: DbOuTx, d: DadosLinha, ctx: Ctx) {
   return l;
 }
 
+export type DadosAvulsa = Pick<DadosLinha, "grupo" | "tipoOrigem" | "descricao" | "diaVencimento"> & { valor: Decimal };
+
+/**
+ * Lança uma linha avulsa no mês. Reaproveita uma avulsa idêntica ainda sem valor no mês,
+ * para a mesma despesa em meses diferentes ocupar uma única linha na Anual.
+ */
+export async function adicionarAvulsa(db: Db, d: DadosAvulsa, m: AnoMes, ctx: Ctx) {
+  validarLinha(d);
+  if (d.valor.lte(0)) falhar("Valor: deve ser maior que zero.");
+  exigirEditavel(m, ctx.agora);
+  const igual = (a: string, b: string) => a.trim().toLocaleLowerCase("pt-BR") === b.trim().toLocaleLowerCase("pt-BR");
+  return db.$transaction(async (tx) => {
+    const candidatas = await tx.linhaPessoal.findMany({
+      where: {
+        grupo: d.grupo,
+        sistema: null,
+        valorPadrao: null,
+        inicioAno: null,
+        encerradaAno: null,
+        diaVencimento: d.diaVencimento || null,
+        valores: { none: { ano: m.ano, mes: m.mes } },
+      },
+      orderBy: [{ ordem: "asc" }, { id: "asc" }],
+    });
+    const linha =
+      candidatas.find((l) => igual(l.descricao, d.descricao) && igual(l.tipoOrigem, d.tipoOrigem ?? "")) ??
+      (await criarLinha(tx, { grupo: d.grupo, tipoOrigem: d.tipoOrigem, descricao: d.descricao, diaVencimento: d.diaVencimento }, ctx));
+    await definirValor(tx, linha.id, m, d.valor, ctx);
+    return linha;
+  });
+}
+
 export async function editarLinha(db: DbOuTx, id: number, d: Omit<DadosLinha, "grupo" | "valorPadrao">, ctx: Ctx) {
   const l = await linhaEditavel(db, id);
   validarLinha({ ...d, grupo: l.grupo });
@@ -162,17 +217,21 @@ export async function editarLinha(db: DbOuTx, id: number, d: Omit<DadosLinha, "g
   });
 }
 
-/** Move a linha uma posição para cima ou para baixo no grupo. */
-export async function moverLinha(db: DbOuTx, id: number, direcao: "cima" | "baixo") {
+/** Move a linha para antes ou depois da vizinha que aparece no mês `m` (linhas ocultas são ignoradas). */
+export async function moverLinha(db: DbOuTx, id: number, direcao: "cima" | "baixo", m: AnoMes) {
   const l = await linhaEditavel(db, id);
   const linhas = await db.linhaPessoal.findMany({
     where: { grupo: l.grupo, sistema: null },
+    include: { valores: { where: { ano: m.ano, mes: m.mes }, select: { mes: true } } },
     orderBy: [{ ordem: "asc" }, { id: "asc" }],
   });
   const i = linhas.findIndex((x) => x.id === id);
-  const j = direcao === "cima" ? i - 1 : i + 1;
+  const passo = direcao === "cima" ? -1 : 1;
+  let j = i + passo;
+  while (j >= 0 && j < linhas.length && !linhaNoMes(linhas[j], m, linhas[j].valores.length > 0)) j += passo;
   if (j < 0 || j >= linhas.length) return;
-  [linhas[i], linhas[j]] = [linhas[j], linhas[i]];
+  const [movida] = linhas.splice(i, 1);
+  linhas.splice(j, 0, movida);
   for (const [ordem, x] of linhas.entries()) {
     if (x.ordem !== ordem + 1) await db.linhaPessoal.update({ where: { id: x.id }, data: { ordem: ordem + 1 } });
   }
@@ -207,11 +266,11 @@ export async function encerrarLinha(db: DbOuTx, id: number, aPartirDe: AnoMes, c
   });
   return db.linhaPessoal.update({
     where: { id },
-    data: { encerradaAno: aPartirDe.ano, encerradaMes: aPartirDe.mes, valorPadrao: null, updatedBy: ctx.usuarioId },
+    data: { encerradaAno: aPartirDe.ano, encerradaMes: aPartirDe.mes, valorPadrao: null, geradoAteAno: null, updatedBy: ctx.usuarioId },
   });
 }
 
-/** Reabre a linha encerrada: volta a aparecer em todos os meses, sem recorrência (reconfigure em Editar). */
+/** Reabre a linha encerrada como avulsa: volta a aceitar valores e aparece nos meses em que tiver valor. */
 export async function reabrirLinha(db: DbOuTx, id: number, ctx: Ctx) {
   await linhaEditavel(db, id);
   return db.linhaPessoal.update({
@@ -248,7 +307,7 @@ export async function definirValor(db: DbOuTx, linhaId: number, m: AnoMes, valor
   });
 }
 
-/** Último mês até onde o valor padrão é materializado: dezembro do ano seguinte. */
+/** Alcance mínimo da recorrência ao salvar: dezembro do ano seguinte. Os anos depois são completados na consulta. */
 function limitePadrao(agora: Date): AnoMes {
   return { ano: hoje(agora).ano + 1, mes: 12 };
 }
@@ -256,6 +315,7 @@ function limitePadrao(agora: Date): AnoMes {
 type LinhaPadrao = LinhaComPeriodo & {
   id: number;
   valorPadrao: unknown;
+  geradoAteAno: number | null;
   encerradaAno: number | null;
   encerradaMes: number | null;
 };
@@ -276,14 +336,13 @@ async function aplicarPadrao(db: DbOuTx, l: LinhaPadrao, de: AnoMes, ate: AnoMes
     where: { linhaId: l.id, OR: [{ ano: { gt: de.ano } }, { ano: de.ano, mes: { gte: de.mes } }] },
   });
   const porMes = new Map(existentes.map((v) => [`${v.ano}-${v.mes}`, v]));
+  const novos = [];
   for (let m = de; compararMes(m, ate) <= 0; m = somarMeses(m, 1)) {
     if (!linhaVisivel(l, m)) break;
     if (!mesEditavel(m, ctx.agora)) continue;
     const v = porMes.get(`${m.ano}-${m.mes}`);
     if (!v) {
-      await db.valorMensalPessoal.create({
-        data: { linhaId: l.id, ano: m.ano, mes: m.mes, valor, doPadrao: true, createdBy: ctx.usuarioId, updatedBy: ctx.usuarioId },
-      });
+      novos.push({ linhaId: l.id, ano: m.ano, mes: m.mes, valor, doPadrao: true, createdBy: ctx.usuarioId, updatedBy: ctx.usuarioId });
     } else if (v.doPadrao && !v.pago && !dec(v.valor).eq(valor)) {
       await db.valorMensalPessoal.update({
         where: { linhaId_ano_mes: { linhaId: l.id, ano: m.ano, mes: m.mes } },
@@ -291,6 +350,8 @@ async function aplicarPadrao(db: DbOuTx, l: LinhaPadrao, de: AnoMes, ate: AnoMes
       });
     }
   }
+  // Duas telas abertas ao mesmo tempo podem gerar os mesmos meses.
+  if (novos.length) await db.valorMensalPessoal.createMany({ data: novos, skipDuplicates: true });
 }
 
 /** Primeiro mês em que o compromisso deve ser materializado. */
@@ -300,11 +361,32 @@ function inicioAplicacao(l: LinhaPadrao, agora: Date): AnoMes {
   return compararMes(inicio, janela) < 0 ? janela : inicio;
 }
 
-/** Último mês em que o compromisso deve ser materializado. */
+/** Último mês em que o compromisso deve ser materializado: o fim do parcelamento ou o alcance da recorrência. */
 function fimAplicacao(l: LinhaPadrao, agora: Date): AnoMes {
   const limite = limitePadrao(agora);
-  const fim = fimDoCompromisso(l);
-  return fim && compararMes(fim, limite) < 0 ? fim : limite;
+  return fimDoCompromisso(l) ?? { ano: Math.max(limite.ano, l.geradoAteAno ?? limite.ano), mes: 12 };
+}
+
+/** Gera os meses do compromisso recém-salvo e registra até que ano foram gerados. */
+async function gerarCompromisso<L extends LinhaPadrao>(db: DbOuTx, l: L, ctx: Ctx) {
+  const ate = fimAplicacao(l, ctx.agora);
+  await aplicarPadrao(db, l, inicioAplicacao(l, ctx.agora), ate, ctx);
+  return db.linhaPessoal.update({ where: { id: l.id }, data: { geradoAteAno: ate.ano } });
+}
+
+/**
+ * Completa os compromissos ainda não gerados até o ano consultado (parcelamentos, até o fim).
+ * Só avança a partir de `geradoAteAno`: um mês já gerado e apagado pelo usuário não volta.
+ */
+async function completarCompromissos(db: DbOuTx, ano: number, ctx: Ctx) {
+  const linhas = await db.linhaPessoal.findMany({ where: { valorPadrao: { not: null }, sistema: null } });
+  for (const l of linhas) {
+    const gerado = l.geradoAteAno ?? limitePadrao(ctx.agora).ano;
+    const ate = fimDoCompromisso(l) ?? { ano, mes: 12 };
+    if (ate.ano <= gerado) continue;
+    await aplicarPadrao(db, l, { ano: gerado + 1, mes: 1 }, ate, ctx);
+    await db.linhaPessoal.update({ where: { id: l.id }, data: { geradoAteAno: ate.ano } });
+  }
 }
 
 /** Retira dos meses futuros não pagos os valores gerados fora do novo período do compromisso. */
@@ -353,6 +435,7 @@ export async function definirCompromisso(db: DbOuTx, linhaId: number, d: DadosCo
     where: { id: linhaId },
     data: {
       valorPadrao: d.valor ? d.valor.toFixed(2) : null,
+      ...(d.valor ? {} : { geradoAteAno: null }),
       inicioAno: d.inicio?.ano ?? null,
       inicioMes: d.inicio?.mes ?? null,
       fimAno: d.fim?.ano ?? null,
@@ -374,8 +457,7 @@ export async function definirCompromisso(db: DbOuTx, linhaId: number, d: DadosCo
     return atualizada;
   }
   await limparForaDoPeriodo(db, atualizada, proximo);
-  await aplicarPadrao(db, atualizada, inicioAplicacao(atualizada, ctx.agora), fimAplicacao(atualizada, ctx.agora), ctx);
-  return atualizada;
+  return gerarCompromisso(db, atualizada, ctx);
 }
 
 /**
@@ -387,7 +469,7 @@ export async function definirValorPadrao(db: DbOuTx, linhaId: number, valor: Dec
   if (valor && valor.lt(0)) falhar("O valor não pode ser negativo.");
   const atualizada = await db.linhaPessoal.update({
     where: { id: linhaId },
-    data: { valorPadrao: valor ? valor.toFixed(2) : null, updatedBy: ctx.usuarioId },
+    data: { valorPadrao: valor ? valor.toFixed(2) : null, ...(valor ? {} : { geradoAteAno: null }), updatedBy: ctx.usuarioId },
   });
   const proximo = somarMeses(mesDe(hoje(ctx.agora)), 1);
   if (!valor) {
@@ -402,8 +484,7 @@ export async function definirValorPadrao(db: DbOuTx, linhaId: number, valor: Dec
     });
     return atualizada;
   }
-  await aplicarPadrao(db, atualizada, inicioAplicacao(atualizada, ctx.agora), fimAplicacao(atualizada, ctx.agora), ctx);
-  return atualizada;
+  return gerarCompromisso(db, atualizada, ctx);
 }
 
 /** Marca ou desmarca o pagamento de uma despesa no mês (registra a data do pagamento). */
@@ -453,11 +534,7 @@ async function saldoAnterior(db: DbOuTx, ano: number): Promise<Decimal> {
 /** Tela Anual: linhas por grupo com as 12 células, totais, resultado e saldo acumulado. */
 export async function planilhaDoAno(db: DbOuTx, ano: number, ctx: Ctx) {
   await garantirLinhaSalario(db);
-  // Anos além do alcance já materializado recebem o valor padrão nos meses vazios.
-  if (ano > limitePadrao(ctx.agora).ano) {
-    const comPadrao = await db.linhaPessoal.findMany({ where: { valorPadrao: { not: null }, sistema: null } });
-    for (const l of comPadrao) await aplicarPadrao(db, l, { ano, mes: 1 }, { ano, mes: 12 }, ctx);
-  }
+  await completarCompromissos(db, ano, ctx);
   const [linhas, valores, pj, config] = await Promise.all([
     db.linhaPessoal.findMany({ orderBy: [{ ordem: "asc" }, { id: "asc" }] }),
     db.valorMensalPessoal.findMany({ where: { ano } }),
@@ -471,12 +548,12 @@ export async function planilhaDoAno(db: DbOuTx, ano: number, ctx: Ctx) {
   const montar = (l: (typeof linhas)[number]) => {
     const celulas: Celula[] = MESES.map((mes) => {
       const m = { ano, mes };
-      const visivel = linhaVisivel(l, m);
       if (l.sistema === SISTEMA_SALARIO) {
         const v = salarioMes.get(mes) ?? null;
         return { valor: v, pago: false, pagoEm: null, vencido: false, vencimento: null, editavel: false, visivel: true, doPadrao: false };
       }
       const v = valorDe.get(`${l.id}-${mes}`);
+      const visivel = linhaNoMes(l, m, v !== undefined);
       const venc = l.grupo === "DESPESA" ? vencimento(l.diaVencimento, config.diaVencimentoPadrao, m) : null;
       const vencido = !!(v && venc && !v.pago && compararDia(hojeDia, { ano, mes, dia: venc.getUTCDate() }) > 0);
       return {
@@ -493,10 +570,10 @@ export async function planilhaDoAno(db: DbOuTx, ano: number, ctx: Ctx) {
     return { ...l, celulas };
   };
 
-  // Linha encerrada antes do ano não aparece; linha criada depois aparece vazia.
-  const doAno = linhas.filter((l) => linhaVisivel(l, { ano, mes: 1 }) || valores.some((v) => v.linhaId === l.id));
-  const despesas = doAno.filter((l) => l.grupo === "DESPESA").map(montar);
-  const receitas = doAno.filter((l) => l.grupo === "RECEITA").map(montar);
+  // Só entram no ano as linhas que aparecem em algum mês dele.
+  const doAno = linhas.map(montar).filter((l) => l.celulas.some((c) => c.visivel));
+  const despesas = doAno.filter((l) => l.grupo === "DESPESA");
+  const receitas = doAno.filter((l) => l.grupo === "RECEITA");
 
   const totalDespesas = MESES.map((_, i) => soma(despesas.map((l) => l.celulas[i].valor ?? 0)));
   const totalReceitas = MESES.map((_, i) => soma(receitas.map((l) => l.celulas[i].valor ?? 0)));
@@ -596,6 +673,7 @@ export type LinhaDoMes = {
   editavel: boolean;
   visivel: boolean;
   doPadrao: boolean;
+  avulsa: boolean;
   status: StatusDespesaMes | null;
   percentual: string;
 };
@@ -621,7 +699,6 @@ export async function mesDoAno(db: DbOuTx, m: AnoMes, ctx: Ctx): Promise<MesDoAn
 
   const montar = (l: Planilha["despesas"][number], grupo: GrupoPessoal): LinhaDoMes => {
     const c = l.celulas[i];
-    const valor = c.visivel ? c.valor : null;
     return {
       linhaId: l.id,
       id: l.id,
@@ -633,7 +710,7 @@ export async function mesDoAno(db: DbOuTx, m: AnoMes, ctx: Ctx): Promise<MesDoAn
       encerradaAno: l.encerradaAno,
       encerradaMes: l.encerradaMes,
       valorPadrao: l.valorPadrao != null ? dec(l.valorPadrao) : null,
-      valor,
+      valor: c.valor,
       pago: c.pago,
       pagoEm: c.pagoEm,
       vencido: c.vencido,
@@ -641,11 +718,12 @@ export async function mesDoAno(db: DbOuTx, m: AnoMes, ctx: Ctx): Promise<MesDoAn
       editavel: c.editavel,
       visivel: c.visivel,
       doPadrao: c.doPadrao,
-      status: grupo === "DESPESA" && valor ? statusDespesaMes(c) : null,
-      percentual: grupo === "DESPESA" ? percentual(valor, totalDespesas) : "",
+      avulsa: ehAvulsa(l),
+      status: grupo === "DESPESA" && c.valor ? statusDespesaMes(c) : null,
+      percentual: grupo === "DESPESA" ? percentual(c.valor, totalDespesas) : "",
     };
   };
-  const incluir = (l: Planilha["despesas"][number]) => l.celulas[i].visivel || l.celulas[i].valor !== null;
+  const incluir = (l: Planilha["despesas"][number]) => l.celulas[i].visivel;
 
   return {
     mes: m,
@@ -688,14 +766,17 @@ export type CompromissosPessoais = {
   mesAtual: AnoMes;
   despesas: Compromisso[];
   receitas: Compromisso[];
+  /** Linhas encerradas e linhas sem compromisso e sem nenhum valor. */
+  foraDeUso: Compromisso[];
   totalRecorrenteMes: Decimal;
   totalDividaRestante: Decimal;
 };
 
-/** Sub-aba Recorrentes: recorrências sem fim, parcelamentos, totais de dívida e Salário. */
+/** Sub-aba Recorrentes: recorrências sem fim, parcelamentos, Salário, linhas fora de uso e totais de dívida. */
 export async function compromissosPessoais(db: DbOuTx, ctx: Ctx): Promise<CompromissosPessoais> {
   await garantirLinhaSalario(db);
   const mesAtual = mesDe(hoje(ctx.agora));
+  await completarCompromissos(db, mesAtual.ano, ctx);
   const linhas = await db.linhaPessoal.findMany({ orderBy: [{ ordem: "asc" }, { id: "asc" }] });
   const valores = linhas.length
     ? await db.valorMensalPessoal.findMany({ where: { linhaId: { in: linhas.map((l) => l.id) } } })
@@ -751,11 +832,17 @@ export async function compromissosPessoais(db: DbOuTx, ctx: Ctx): Promise<Compro
   };
 
   const lista = linhas.map(montar);
+  // Avulsas com valor não entram em nenhuma das listas: elas ficam na sub-aba Do mês.
+  const compromissos = new Set(linhas.filter((l) => l.encerradaAno == null && !ehAvulsa(l)).map((l) => l.id));
+  const foraDeUso = new Set(
+    linhas.filter((l) => l.encerradaAno != null || (ehAvulsa(l) && !porLinha.has(l.id))).map((l) => l.id),
+  );
 
   return {
     mesAtual,
-    despesas: lista.filter((c) => c.grupo === "DESPESA"),
-    receitas: lista.filter((c) => c.grupo === "RECEITA"),
+    despesas: lista.filter((c) => c.grupo === "DESPESA" && compromissos.has(c.linhaId)),
+    receitas: lista.filter((c) => c.grupo === "RECEITA" && compromissos.has(c.linhaId)),
+    foraDeUso: lista.filter((c) => foraDeUso.has(c.linhaId)),
     totalRecorrenteMes: soma(
       lista
         .filter(

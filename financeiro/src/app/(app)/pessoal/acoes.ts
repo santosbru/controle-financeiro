@@ -1,11 +1,12 @@
 "use server";
 
 import { acao, int, intOuNull, txt } from "@/lib/acao";
-import { type AnoMes, lerData } from "@/lib/datas";
+import { type AnoMes, lerData, nomeMes } from "@/lib/datas";
 import { lerValor, lerValorPositivo } from "@/lib/dinheiro";
 import { falhar } from "@/lib/erros";
 import type { GrupoPessoal, TipoMovimentacaoContaPessoal } from "@/generated/prisma/enums";
 import {
+  adicionarAvulsa,
   criarLinha,
   definirCompromisso,
   definirValor,
@@ -51,13 +52,21 @@ export const acaoPago = acao(P, async ({ db, ctx }, fd) => {
   await marcarPago(db, int(fd, "linhaId"), mes(fd), txt(fd, "pago") === "1", ctx);
 });
 
-export const acaoCriarLinha = acao(P, async ({ db, ctx }, fd) => {
-  await criarLinha(
+export const acaoAdicionarAvulsa = acao(P, async ({ db, ctx }, fd) => {
+  const m = mes(fd);
+  await adicionarAvulsa(
     db,
-    { grupo: txt(fd, "grupo") as GrupoPessoal, tipoOrigem: txt(fd, "tipoOrigem"), descricao: txt(fd, "descricao"), diaVencimento: intOuNull(fd, "diaVencimento") },
+    {
+      grupo: txt(fd, "grupo") as GrupoPessoal,
+      tipoOrigem: txt(fd, "tipoOrigem"),
+      descricao: txt(fd, "descricao"),
+      diaVencimento: intOuNull(fd, "diaVencimento"),
+      valor: lerValorPositivo(txt(fd, "valor")),
+    },
+    m,
     ctx,
   );
-  return "Linha criada.";
+  return `Linha adicionada em ${nomeMes(m)}.`;
 });
 
 export const acaoEditarLinha = acao(P, async ({ db, ctx }, fd) => {
@@ -68,7 +77,7 @@ export const acaoEditarLinha = acao(P, async ({ db, ctx }, fd) => {
 });
 
 export const acaoMoverLinha = acao(P, async ({ db }, fd) => {
-  await moverLinha(db, int(fd, "id"), txt(fd, "direcao") === "cima" ? "cima" : "baixo");
+  await moverLinha(db, int(fd, "id"), txt(fd, "direcao") === "cima" ? "cima" : "baixo", mes(fd));
 });
 
 export const acaoExcluirLinha = acao(P, async ({ db, agora }, fd) => {
