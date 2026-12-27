@@ -363,15 +363,13 @@ Decididas em 08/12/2026:
   usuário; sem escolha, usa o mês corrente. Trocar de ano mantém o mês de
   referência.
 - Estrutura:
-  - Coluna Tipo/Origem.
-  - Coluna Descrição.
-  - Coluna Percentual (despesas), calculada para o mês de referência
-    (ver 5.3).
+  - Coluna do nome: Descrição, Tipo/Origem e percentual (despesas),
+    calculado para o mês de referência (ver 5.3).
   - Colunas de janeiro a dezembro.
-  - Grupo de despesas.
-  - Total de despesas.
-  - Grupo de receitas abaixo das despesas.
-  - Total de receitas.
+  - Coluna Total do ano: soma de janeiro a dezembro; não se aplica ao saldo
+    acumulado.
+  - Grupo de despesas, com o total na linha do grupo.
+  - Grupo de receitas abaixo das despesas, com o total na linha do grupo.
   - Resultado mensal (receitas − despesas).
   - Saldo acumulado.
 
@@ -403,8 +401,8 @@ Decididas em 08/12/2026:
 ### 5.3 Percentual das despesas
 
 - Calculado em relação ao total de despesas do mês de referência.
-- Na tela Anual, o usuário escolhe o mês de referência; a coluna de
-  percentual é recalculada sem alterar valores.
+- Na tela Anual, o usuário escolhe o mês de referência no cabeçalho da
+  tabela; o percentual é recalculado sem alterar valores.
 - Na tela Mês, o mês de referência é o mês em edição.
 - Varia por mês conforme o valor da despesa e o total do mês.
 - Exemplo: despesas do mês = R$ 6.000; despesa = R$ 240; percentual = 4%.

@@ -27,6 +27,13 @@ export function formatarBRL(v: Valor | null | undefined): string {
   return fmt.format(dec(v).toNumber());
 }
 
+const fmtMilhar = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Valor com separador de milhar e 2 casas, sem símbolo (para tabelas que indicam a moeda no cabeçalho). */
+export function formatarMilhar(v: Valor | null | undefined): string {
+  return fmtMilhar.format(dec(v).toNumber());
+}
+
 /** Formata número com 2 casas no padrão pt-BR, sem símbolo (para campos de formulário). */
 export function formatarNumero(v: Valor | null | undefined): string {
   return dec(v).toFixed(2).replace(".", ",");

@@ -116,6 +116,21 @@ describe("valores recorrentes", () => {
   });
 });
 
+describe("total do ano", () => {
+  it("soma os meses de cada linha, dos grupos e do resultado", async () => {
+    const l = await despesa("Luz");
+    await definirValor(db, l.id, { ano: 2027, mes: 3 }, dec("300"), emMarco);
+    await definirValor(db, l.id, { ano: 2027, mes: 5 }, dec("200.50"), emMarco);
+    await definirValor(db, l.id, { ano: 2028, mes: 1 }, dec("999"), emMarco);
+
+    const p = await planilhaDoAno(db, 2027, emMarco);
+    expect(p.despesas.find((x) => x.id === l.id)!.totalAno.toFixed(2)).toBe("500.50");
+    expect(p.totalAno.despesas.toFixed(2)).toBe("500.50");
+    expect(p.totalAno.receitas.toFixed(2)).toBe("0.00");
+    expect(p.totalAno.resultado.toFixed(2)).toBe("-500.50");
+  });
+});
+
 describe("status, vencimento e percentual", () => {
   it("meses independentes, pendente continua no total, vencido calculado", async () => {
     const l = await despesa("Aluguel", 5);

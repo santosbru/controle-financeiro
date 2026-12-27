@@ -567,7 +567,7 @@ export async function planilhaDoAno(db: DbOuTx, ano: number, ctx: Ctx) {
         doPadrao: v?.doPadrao ?? false,
       };
     });
-    return { ...l, celulas };
+    return { ...l, celulas, totalAno: soma(celulas.map((c) => c.valor ?? 0)) };
   };
 
   // Só entram no ano as linhas que aparecem em algum mês dele.
@@ -589,6 +589,7 @@ export async function planilhaDoAno(db: DbOuTx, ano: number, ctx: Ctx) {
     totalDespesas,
     totalReceitas,
     resultado,
+    totalAno: { despesas: soma(totalDespesas), receitas: soma(totalReceitas), resultado: soma(resultado) },
     saldoInicial: inicial,
     saldoAcumulado,
     inicioJanela: inicioJanela(ctx.agora),

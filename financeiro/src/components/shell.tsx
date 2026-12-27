@@ -130,7 +130,7 @@ export function Shell({
             </Button>
           </form>
         </header>
-        <main className="mx-auto w-full max-w-7xl flex-1 p-3 sm:p-5">{children}</main>
+        <main className="mx-auto w-full max-w-7xl flex-1 p-3 has-data-largo:max-w-[120rem] sm:p-5">{children}</main>
       </div>
     </div>
   );

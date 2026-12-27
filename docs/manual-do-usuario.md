@@ -466,10 +466,26 @@ Estrutura:
 
 | Parte | Conteúdo |
 |---|---|
-| Colunas | Tipo/Origem, Descrição, Percentual (despesas) e os 12 meses. |
-| Grupo de despesas | Linhas de despesa e o total de despesas. |
-| Grupo de receitas | Abaixo das despesas, com o total de receitas. |
+| Colunas | Nome da linha, os 12 meses e o **Total do ano**. |
+| Nome da linha | Descrição e, abaixo dela, o Tipo/Origem e o percentual (despesas). |
+| Grupo de despesas | O total de despesas fica na linha **Despesas**, seguido das linhas de despesa. |
+| Grupo de receitas | Abaixo das despesas, com o total na linha **Receitas**. |
 | Rodapé | Resultado do mês e saldo acumulado. |
+
+Como ler a tabela:
+
+- Os valores estão em reais; o "R$" aparece só no cabeçalho.
+- Um traço (**–**) significa que não há valor naquele mês ou que o total é
+  zero.
+- O **mês de referência** fica destacado de cima a baixo. Para mudar, clique
+  no nome de outro mês no cabeçalho.
+- O **Total do ano** soma de janeiro a dezembro. O saldo acumulado não tem
+  total do ano, porque ele já é uma soma de mês a mês.
+- Passe o mouse sobre uma linha para destacá-la e acompanhar os valores.
+- Em monitores largos a tabela usa mais espaço da tela. Em janelas menores,
+  role para o lado; o nome da linha continua visível.
+- No celular, a Anual mostra um mês por vez, sem o Total do ano; use as
+  setas para trocar de mês.
 
 ### 7.2 Linhas de despesa e de receita
 
@@ -542,9 +558,9 @@ Na aba **Mês**, a sub-aba **Recorrentes** reúne os compromissos:
 O percentual mostra quanto cada despesa representa no total de despesas
 do mês de referência.
 
-- Na **Anual**, escolha o **Mês de referência** acima da tabela ou clique
-  no nome do mês no cabeçalho. A coluna de percentual é recalculada sem
-  alterar nenhum valor.
+- Na **Anual**, clique no nome do mês no cabeçalho para usá-lo como **mês
+  de referência**. O percentual aparece abaixo do nome da despesa e é
+  recalculado sem alterar nenhum valor.
 - No **Mês**, o percentual usa o mês que está sendo editado.
 
 Exemplo: total do mês R$ 6.000, despesa de R$ 240 → **4%**.
@@ -757,7 +773,8 @@ Não na primeira versão.
 | **Recorrência sem fim** | Compromisso com valor e início, sem mês de término; continua todo mês. |
 | **Parcelamento** | Compromisso com valor, início e fim; vale somente no período. |
 | **Dívida parcelada restante** | Soma das parcelas do mês corrente até o fim, sem as já pagas. |
-| **Mês de referência** | Mês escolhido na tela Anual para calcular o percentual das despesas. |
+| **Total do ano** | Coluna da tela Anual com a soma de janeiro a dezembro. |
+| **Mês de referência** | Mês escolhido no cabeçalho da tela Anual para calcular o percentual das despesas. |
 | **Conta pessoal** | Reserva pessoal com saldo e histórico próprios; o dinheiro guardado não entra no saldo acumulado da planilha. |
 | **Saldo acumulado** | Soma dos resultados mensais da planilha pessoal; é uma projeção. |
 | **Anual** | Tela de Finanças pessoais com a visão do ano inteiro, somente leitura. |
