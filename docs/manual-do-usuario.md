@@ -371,6 +371,8 @@ Exemplos: FGTS, Décimo Terceiro, Reserva de Emergência.
   dinheiro antes.
 - Uma caixinha que já teve movimentações não pode ser excluída (para não
   perder o histórico): inative-a.
+- Enquanto uma caixinha está **inativa**, os lançamentos dela não podem ser
+  editados, excluídos nem ajustados. Reative-a antes de corrigir.
 
 ### 6.6 Transferências
 
@@ -414,7 +416,11 @@ R$ 50,00 em maio.
 - O recebimento de faturamento é sempre integral: não pode ser editado nem
   ajustado (só excluído, no mesmo mês).
 
-- A correção é recusada se deixar algum saldo negativo.
+- A correção é recusada se deixar algum saldo negativo ou se envolver uma
+  caixinha inativa (reative-a antes).
+- O lançamento somado aos seus ajustes não pode ficar **abaixo de zero**. Para
+  anular um lançamento de R$ 300,00 de mês anterior, ajuste com `-300,00`. O
+  limite vale também ao editar ou excluir um ajuste.
 - Corrigir uma transferência para o pessoal atualiza também a linha
   Salário da planilha pessoal. Se a correção for um ajuste de mês anterior,
   a diferença entra na linha Salário do **mês do ajuste**; o mês antigo não
@@ -542,8 +548,13 @@ Na aba **Mês**, a sub-aba **Recorrentes** reúne os compromissos:
 - **Um compromisso por linha.** Para duas compras parceladas diferentes,
   use duas linhas.
 - Cada mês continua editável individualmente na sub-aba **Do mês**.
-- Mudar o valor só afeta meses futuros que estavam vazios ou que vieram
-  do compromisso; meses digitados e meses pagos não mudam.
+- Mudar o valor só atualiza os meses **futuros** que vieram do compromisso e
+  não estão pagos. O mês corrente, o anterior, os meses digitados e os pagos
+  mantêm o valor. Vale para despesas e receitas.
+- Se o novo valor também vale para o mês corrente, altere esse mês na sub-aba
+  **Do mês**.
+- Ao salvar, os meses editáveis que estiverem vazios dentro do período são
+  preenchidos com o valor do compromisso.
 - Se o início for anterior ao primeiro mês editável, os meses já
   bloqueados não são preenchidos; o valor começa no primeiro mês da
   janela de edição.
@@ -668,8 +679,8 @@ Totais exibidos:
 
 | Total | Como é calculado |
 |---|---|
-| **Compromisso recorrente / mês** | Soma dos valores configurados das recorrências sem fim já iniciadas no mês corrente. |
-| **Dívida parcelada restante** | Soma das parcelas do mês corrente até o fim, excluindo as pagas. |
+| **Compromisso recorrente / mês** | Soma dos valores configurados das despesas recorrentes sem fim já iniciadas no mês corrente. Receitas não entram. |
+| **Dívida parcelada restante** | Soma das parcelas de despesas do mês corrente até o fim, excluindo as pagas. Receitas não entram. |
 | **Total / Restante da linha** | Total contratado no período e quanto ainda falta pagar. |
 
 ### 7.11 Contas (reservas pessoais)
@@ -772,7 +783,7 @@ Não na primeira versão.
 | **Compromisso** | Recorrência sem fim ou parcelamento configurado em uma linha pessoal. |
 | **Recorrência sem fim** | Compromisso com valor e início, sem mês de término; continua todo mês. |
 | **Parcelamento** | Compromisso com valor, início e fim; vale somente no período. |
-| **Dívida parcelada restante** | Soma das parcelas do mês corrente até o fim, sem as já pagas. |
+| **Dívida parcelada restante** | Soma das parcelas de despesas do mês corrente até o fim, sem as já pagas. |
 | **Total do ano** | Coluna da tela Anual com a soma de janeiro a dezembro. |
 | **Mês de referência** | Mês escolhido no cabeçalho da tela Anual para calcular o percentual das despesas. |
 | **Conta pessoal** | Reserva pessoal com saldo e histórico próprios; o dinheiro guardado não entra no saldo acumulado da planilha. |

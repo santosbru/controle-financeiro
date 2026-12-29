@@ -682,3 +682,61 @@ describe("linha Salário e saldo acumulado", () => {
     expect(p28.saldoInicial.toFixed(2)).toBe("3500.00");
   });
 });
+
+describe("mudança de valor do compromisso", () => {
+  const emFevereiro = { usuarioId: 1, agora: emSP("2027-02-10T10:00:00") };
+  const inicio = { ano: 2027, mes: 2 };
+
+  async function compromisso(grupo: "DESPESA" | "RECEITA", valor: string, fim: { ano: number; mes: number } | null = null) {
+    const l = await criarLinha(db, { grupo, tipoOrigem: "Casa", descricao: "Compromisso", diaVencimento: null }, emFevereiro);
+    await definirCompromisso(db, l.id, { valor: dec(valor), inicio, fim }, emFevereiro);
+    return l;
+  }
+
+  /** Valores de fevereiro a julho de 2027. */
+  async function valores(id: number) {
+    const p = await planilhaDoAno(db, 2027, emMarco);
+    const linha = [...p.despesas, ...p.receitas].find((x) => x.id === id)!;
+    return linha.celulas.slice(1, 7).map((c) => c.valor?.toFixed(2) ?? null);
+  }
+
+  it.each(["DESPESA", "RECEITA"] as const)("%s: mês corrente e anterior não mudam, só os futuros", async (grupo) => {
+    const l = await compromisso(grupo, "100");
+    await definirCompromisso(db, l.id, { valor: dec("120"), inicio, fim: null }, emMarco);
+    expect(await valores(l.id)).toEqual(["100.00", "100.00", "120.00", "120.00", "120.00", "120.00"]);
+  });
+
+  it("a mesma regra vale ao mudar só o valor padrão", async () => {
+    const l = await compromisso("DESPESA", "100");
+    await definirValorPadrao(db, l.id, dec("120"), emMarco);
+    expect(await valores(l.id)).toEqual(["100.00", "100.00", "120.00", "120.00", "120.00", "120.00"]);
+  });
+
+  it("parcelamento: só as parcelas futuras mudam", async () => {
+    const fim = { ano: 2027, mes: 6 };
+    const l = await compromisso("DESPESA", "100", fim);
+    await definirCompromisso(db, l.id, { valor: dec("120"), inicio, fim }, emMarco);
+    expect(await valores(l.id)).toEqual(["100.00", "100.00", "120.00", "120.00", "120.00", null]);
+  });
+
+  it("mês futuro já pago mantém o valor", async () => {
+    const l = await compromisso("DESPESA", "100");
+    await marcarPago(db, l.id, { ano: 2027, mes: 4 }, true, emMarco);
+    await definirCompromisso(db, l.id, { valor: dec("120"), inicio, fim: null }, emMarco);
+    expect(await valores(l.id)).toEqual(["100.00", "100.00", "100.00", "120.00", "120.00", "120.00"]);
+  });
+});
+
+describe("totais de Recorrentes", () => {
+  it("receitas não entram no compromisso mensal nem na dívida", async () => {
+    const inicio = { ano: 2027, mes: 3 };
+    const base = { tipoOrigem: "Casa", diaVencimento: null, inicio };
+    await criarLinha(db, { ...base, grupo: "DESPESA", descricao: "Internet", valorPadrao: dec("100") }, emMarco);
+    await criarLinha(db, { ...base, grupo: "RECEITA", descricao: "Aluguel", valorPadrao: dec("2000") }, emMarco);
+    await criarLinha(db, { ...base, grupo: "RECEITA", descricao: "Venda", valorPadrao: dec("500"), fim: { ano: 2027, mes: 5 } }, emMarco);
+    const c = await compromissosPessoais(db, emMarco);
+    expect(c.totalRecorrenteMes.toFixed(2)).toBe("100.00");
+    expect(c.totalDividaRestante.toFixed(2)).toBe("0.00");
+    expect(c.receitas.map((x) => x.descricao)).toEqual(expect.arrayContaining(["Aluguel", "Venda"]));
+  });
+});

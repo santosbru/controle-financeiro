@@ -1,6 +1,6 @@
 import type { Db, DbOuTx, Tx } from "@/lib/db";
 import { compararDia, diaDeDb, hoje, mesDe, mesmoMes } from "@/lib/datas";
-import { type Decimal, dec } from "@/lib/dinheiro";
+import { type Decimal, dec, formatarBRL } from "@/lib/dinheiro";
 import { falhar } from "@/lib/erros";
 import type { TipoMovimentacao } from "@/generated/prisma/enums";
 import {
@@ -187,6 +187,32 @@ function exigirMesCorrente(data: Date, agora: Date) {
   }
 }
 
+/** Corrigir um lançamento de caixinha inativa deixaria saldo fora do painel. Chamar depois de travar as contas. */
+async function exigirContasAtivas(tx: Tx, contaIds: number[]) {
+  const inativa = await tx.conta.findFirst({ where: { id: { in: contaIds }, ativa: false } });
+  if (inativa) falhar(`A caixinha "${inativa.nome}" está inativa. Reative-a antes de corrigir este lançamento.`);
+}
+
+/**
+ * Valor do lançamento original somado aos ajustes dele. Basta uma das contas: nas transferências
+ * com duas pontas os valores são espelhados.
+ */
+async function valorComAjustes(tx: Tx, grupo: string): Promise<Decimal> {
+  const [original] = await carregarGrupo(tx, grupo);
+  const r = await tx.movimentacao.aggregate({
+    where: { contaId: original.contaId, OR: [{ grupo }, { ajusteDeGrupo: grupo }] },
+    _sum: { valor: true },
+  });
+  return dec(r._sum.valor).times(sinal(dec(original.valor)));
+}
+
+/** Recusa a operação (desfaz a transação) se os ajustes passarem do valor do lançamento. */
+async function exigirLimiteDoAjuste(tx: Tx, grupo: string, valorAntes: Decimal) {
+  if ((await valorComAjustes(tx, grupo)).lt(0)) {
+    falhar(`O ajuste deixaria o lançamento abaixo de zero. Valor atual do lançamento, com os ajustes: ${formatarBRL(valorAntes)}.`);
+  }
+}
+
 /** É uma transferência ao pessoal (ou ajuste de uma)? */
 async function afetaSalario(tx: Tx, mov: { tipo: TipoMovimentacao; ajusteDeGrupo: string | null }) {
   if (mov.tipo === "TRANSF_PESSOAL") return true;
@@ -217,6 +243,9 @@ export async function editarLancamento(
     exigirMesCorrente(d.data, ctx.agora);
     if (compararDia(diaDeDb(d.data), hoje(ctx.agora)) > 0) falhar("A data não pode ser futura.");
     await travarContas(tx, movs.map((m) => m.contaId));
+    await exigirContasAtivas(tx, movs.map((m) => m.contaId));
+    const ajustado = movs[0].ajusteDeGrupo;
+    const valorAntes = ajustado ? await valorComAjustes(tx, ajustado) : null;
     for (const m of movs) {
       const novoValor = d.valor.times(sinal(dec(m.valor)));
       await tx.movimentacao.update({
@@ -239,6 +268,7 @@ export async function editarLancamento(
       }
       if (await afetaSalario(tx, m)) await gravarReceitaPessoal(tx, m.id, d.data, novoValor);
     }
+    if (ajustado && valorAntes) await exigirLimiteDoAjuste(tx, ajustado, valorAntes);
     await exigirSaldosNaoNegativos(tx, movs.map((m) => m.contaId));
   });
 }
@@ -252,6 +282,9 @@ export async function excluirLancamento(db: Db, grupo: string, ctx: Ctx) {
       falhar("Este lançamento tem ajustes vinculados: exclua os ajustes antes.");
     }
     await travarContas(tx, movs.map((m) => m.contaId));
+    await exigirContasAtivas(tx, movs.map((m) => m.contaId));
+    const ajustado = movs[0].ajusteDeGrupo;
+    const valorAntes = ajustado ? await valorComAjustes(tx, ajustado) : null;
     for (const m of movs) {
       await tx.movimentacao.delete({ where: { id: m.id } });
       if (m.despesaId) {
@@ -261,6 +294,7 @@ export async function excluirLancamento(db: Db, grupo: string, ctx: Ctx) {
         await tx.faturamento.update({ where: { id: m.faturamentoId }, data: { recebidoEm: null, updatedBy: ctx.usuarioId } });
       }
     }
+    if (ajustado && valorAntes) await exigirLimiteDoAjuste(tx, ajustado, valorAntes);
     await exigirSaldosNaoNegativos(tx, movs.map((m) => m.contaId));
   });
 }
@@ -268,6 +302,7 @@ export async function excluirLancamento(db: Db, grupo: string, ctx: Ctx) {
 /**
  * Lançamento de ajuste (no mês atual) para corrigir um lançamento de mês anterior.
  * `diferenca` é a correção no valor do lançamento original: positiva aumenta, negativa diminui.
+ * O lançamento somado aos ajustes não pode ficar abaixo de zero; zerar anula o lançamento.
  * Ex.: pagamento lançado R$ 50 a menos -> diferença +50 (o saldo principal diminui R$ 50).
  */
 export async function ajustarLancamento(
@@ -286,6 +321,8 @@ export async function ajustarLancamento(
       falhar("Lançamentos do mês corrente são corrigidos por edição, não por ajuste.");
     }
     await travarContas(tx, movs.map((m) => m.contaId));
+    await exigirContasAtivas(tx, movs.map((m) => m.contaId));
+    const valorAntes = await valorComAjustes(tx, grupoOriginal);
     const grupo = novoGrupo();
     const h = hoje(ctx.agora);
     const data = new Date(Date.UTC(h.ano, h.mes - 1, h.dia));
@@ -309,6 +346,7 @@ export async function ajustarLancamento(
       // Ajuste de transferência ao pessoal entra na linha Salário do mês do ajuste.
       if (m.tipo === "TRANSF_PESSOAL") await gravarReceitaPessoal(tx, aj.id, data, valor);
     }
+    await exigirLimiteDoAjuste(tx, grupoOriginal, valorAntes);
     await exigirSaldosNaoNegativos(tx, movs.map((m) => m.contaId));
     return grupo;
   });

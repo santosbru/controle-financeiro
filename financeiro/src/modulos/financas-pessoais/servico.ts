@@ -323,6 +323,7 @@ type LinhaPadrao = LinhaComPeriodo & {
 /**
  * Preenche com o padrão os meses vazios (ou que vieram do padrão) dentro do período do compromisso.
  * Nunca grava em mês bloqueado pela janela de edição; meses digitados não são sobrescritos.
+ * Mudar o valor só alcança os meses futuros: o corrente e o anterior mantêm o que já tinham.
  */
 async function aplicarPadrao(db: DbOuTx, l: LinhaPadrao, de: AnoMes, ate: AnoMes, ctx: Ctx) {
   if (l.valorPadrao == null) return;
@@ -336,6 +337,7 @@ async function aplicarPadrao(db: DbOuTx, l: LinhaPadrao, de: AnoMes, ate: AnoMes
     where: { linhaId: l.id, OR: [{ ano: { gt: de.ano } }, { ano: de.ano, mes: { gte: de.mes } }] },
   });
   const porMes = new Map(existentes.map((v) => [`${v.ano}-${v.mes}`, v]));
+  const mesAtual = mesDe(hoje(ctx.agora));
   const novos = [];
   for (let m = de; compararMes(m, ate) <= 0; m = somarMeses(m, 1)) {
     if (!linhaVisivel(l, m)) break;
@@ -343,7 +345,7 @@ async function aplicarPadrao(db: DbOuTx, l: LinhaPadrao, de: AnoMes, ate: AnoMes
     const v = porMes.get(`${m.ano}-${m.mes}`);
     if (!v) {
       novos.push({ linhaId: l.id, ano: m.ano, mes: m.mes, valor, doPadrao: true, createdBy: ctx.usuarioId, updatedBy: ctx.usuarioId });
-    } else if (v.doPadrao && !v.pago && !dec(v.valor).eq(valor)) {
+    } else if (compararMes(m, mesAtual) > 0 && v.doPadrao && !v.pago && !dec(v.valor).eq(valor)) {
       await db.valorMensalPessoal.update({
         where: { linhaId_ano_mes: { linhaId: l.id, ano: m.ano, mes: m.mes } },
         data: { valor, updatedBy: ctx.usuarioId },
@@ -769,6 +771,7 @@ export type CompromissosPessoais = {
   receitas: Compromisso[];
   /** Linhas encerradas e linhas sem compromisso e sem nenhum valor. */
   foraDeUso: Compromisso[];
+  /** Os totais somam só despesas: receita não é compromisso a pagar nem dívida. */
   totalRecorrenteMes: Decimal;
   totalDividaRestante: Decimal;
 };
@@ -839,13 +842,15 @@ export async function compromissosPessoais(db: DbOuTx, ctx: Ctx): Promise<Compro
     linhas.filter((l) => l.encerradaAno != null || (ehAvulsa(l) && !porLinha.has(l.id))).map((l) => l.id),
   );
 
+  const despesas = lista.filter((c) => c.grupo === "DESPESA");
+
   return {
     mesAtual,
-    despesas: lista.filter((c) => c.grupo === "DESPESA" && compromissos.has(c.linhaId)),
+    despesas: despesas.filter((c) => compromissos.has(c.linhaId)),
     receitas: lista.filter((c) => c.grupo === "RECEITA" && compromissos.has(c.linhaId)),
     foraDeUso: lista.filter((c) => foraDeUso.has(c.linhaId)),
     totalRecorrenteMes: soma(
-      lista
+      despesas
         .filter(
           (c) =>
             !c.sistema &&
@@ -856,7 +861,7 @@ export async function compromissosPessoais(db: DbOuTx, ctx: Ctx): Promise<Compro
         )
         .map((c) => c.valorPadrao ?? 0),
     ),
-    totalDividaRestante: soma(lista.filter((c) => c.fim != null).map((c) => c.restante)),
+    totalDividaRestante: soma(despesas.filter((c) => c.fim != null).map((c) => c.restante)),
   };
 }
 

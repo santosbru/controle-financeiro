@@ -219,3 +219,112 @@ describe("extrato e painel", () => {
     expect(p.saldoPrincipal.toFixed(2)).toBe("1100.00");
   });
 });
+
+describe("correção com caixinha inativa", () => {
+  /** Caixinha que recebeu e devolveu R$ 100 no mês informado e depois foi inativada. */
+  async function caixinhaInativa(mes: number) {
+    await receita("1000", 1, 3);
+    const principal = await obterPrincipal(db);
+    const cx = await criarCaixinha(db, { nome: "Impostos" }, ctx);
+    await transferirEntreContas(db, { origemId: principal.id, destinoId: cx.id, valor: dec("100"), data: dataDb(2027, mes, 2) }, ctx);
+    const devolucao = await transferirEntreContas(db, { origemId: cx.id, destinoId: principal.id, valor: dec("100"), data: dataDb(2027, mes, 3) }, ctx);
+    await editarCaixinha(db, cx.id, { nome: "Impostos", ativa: false }, ctx);
+    const saldos = async () => [await saldoPrincipal(), (await saldoConta(db, cx.id)).toFixed(2)];
+    const reativar = () => editarCaixinha(db, cx.id, { nome: "Impostos", ativa: true }, ctx);
+    return { devolucao, saldos, reativar };
+  }
+
+  it("recusa excluir e aceita depois de reativar", async () => {
+    const { devolucao, saldos, reativar } = await caixinhaInativa(4);
+    await expect(excluirLancamento(db, devolucao, ctx)).rejects.toThrow(/inativa.*Reative/);
+    expect(await saldos()).toEqual(["1000.00", "0.00"]);
+    await reativar();
+    await excluirLancamento(db, devolucao, ctx);
+    expect(await saldos()).toEqual(["900.00", "100.00"]);
+  });
+
+  it("recusa editar e aceita depois de reativar", async () => {
+    const { devolucao, saldos, reativar } = await caixinhaInativa(4);
+    const editar = () => editarLancamento(db, devolucao, { valor: dec("60"), data: dataDb(2027, 4, 3), descricao: "x" }, ctx);
+    await expect(editar()).rejects.toThrow(/inativa.*Reative/);
+    expect(await saldos()).toEqual(["1000.00", "0.00"]);
+    await reativar();
+    await editar();
+    expect(await saldos()).toEqual(["960.00", "40.00"]);
+  });
+
+  it("recusa ajustar e aceita depois de reativar", async () => {
+    const { devolucao, saldos, reativar } = await caixinhaInativa(3);
+    const ajustar = () => ajustarLancamento(db, devolucao, { diferenca: dec("-40") }, ctx);
+    await expect(ajustar()).rejects.toThrow(/inativa.*Reative/);
+    expect(await saldos()).toEqual(["1000.00", "0.00"]);
+    await reativar();
+    await ajustar();
+    expect(await saldos()).toEqual(["960.00", "40.00"]);
+  });
+});
+
+describe("limite do ajuste", () => {
+  /** Transferência de R$ 300 ao pessoal em março, com R$ 700 restantes no principal. */
+  async function transferenciaDeMarco() {
+    await receita("1000", 1, 3);
+    const principal = await obterPrincipal(db);
+    const t = await transferirParaPessoal(db, { origemId: principal.id, valor: dec("300"), data: dataDb(2027, 3, 5) }, ctx);
+    return t.grupo;
+  }
+  const ajustar = (grupo: string, v: string) => ajustarLancamento(db, grupo, { diferenca: dec(v) }, ctx);
+  const salarioAbril = async () =>
+    dec((await db.receitaPessoalPJ.aggregate({ where: { ano: 2027, mes: 4 }, _sum: { valor: true } }))._sum.valor).toFixed(2);
+
+  it("recusa ajuste maior que o lançamento e aceita anular", async () => {
+    const t = await transferenciaDeMarco();
+    await expect(ajustar(t, "-1000")).rejects.toThrow(/abaixo de zero.*300,00/);
+    await expect(ajustar(t, "-300.01")).rejects.toThrow(/abaixo de zero/);
+    expect([await saldoPrincipal(), await salarioAbril()]).toEqual(["700.00", "0.00"]);
+    await ajustar(t, "-300");
+    expect([await saldoPrincipal(), await salarioAbril()]).toEqual(["1000.00", "-300.00"]);
+  });
+
+  it("considera os ajustes anteriores, inclusive simultâneos", async () => {
+    const t = await transferenciaDeMarco();
+    await ajustar(t, "-200");
+    await expect(ajustar(t, "-150")).rejects.toThrow(/abaixo de zero.*100,00/);
+    const r = await Promise.allSettled([ajustar(t, "-60"), ajustar(t, "-60")]);
+    expect(r.filter((x) => x.status === "fulfilled")).toHaveLength(1);
+    expect(await saldoPrincipal()).toBe("960.00");
+  });
+
+  it("vale para transferência com caixinha, mesmo com saldo para cobrir", async () => {
+    await receita("1000", 1, 3);
+    const principal = await obterPrincipal(db);
+    const cx = await criarCaixinha(db, { nome: "Reserva" }, ctx);
+    const transferir = (v: string) =>
+      transferirEntreContas(db, { origemId: principal.id, destinoId: cx.id, valor: dec(v), data: dataDb(2027, 3, 2) }, ctx);
+    const t = await transferir("300");
+    await transferir("500");
+    await expect(ajustar(t, "-301")).rejects.toThrow(/abaixo de zero/);
+    await ajustar(t, "-300");
+    expect([await saldoPrincipal(), (await saldoConta(db, cx.id)).toFixed(2)]).toEqual(["500.00", "500.00"]);
+  });
+
+  it("vale ao editar um ajuste", async () => {
+    const t = await transferenciaDeMarco();
+    const a = await ajustar(t, "-200");
+    const editar = (v: string) => editarLancamento(db, a, { valor: dec(v), data: dataDb(2027, 4, 20), descricao: "Ajuste" }, ctx);
+    await expect(editar("301")).rejects.toThrow(/abaixo de zero.*100,00/);
+    expect(await saldoPrincipal()).toBe("900.00");
+    await editar("300");
+    expect(await saldoPrincipal()).toBe("1000.00");
+  });
+
+  it("vale ao excluir um ajuste", async () => {
+    const t = await transferenciaDeMarco();
+    const aumento = await ajustar(t, "200");
+    const anulacao = await ajustar(t, "-500");
+    await expect(excluirLancamento(db, aumento, ctx)).rejects.toThrow(/abaixo de zero/);
+    expect(await saldoPrincipal()).toBe("1000.00");
+    await excluirLancamento(db, anulacao, ctx);
+    await excluirLancamento(db, aumento, ctx);
+    expect(await saldoPrincipal()).toBe("700.00");
+  });
+});

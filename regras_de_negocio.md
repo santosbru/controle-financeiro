@@ -269,6 +269,9 @@ Cada caixinha tem somente:
 - Saldo atual calculado pelas movimentações.
 - Histórico de movimentações.
 
+Uma caixinha inativa não envia nem recebe transferências, e os lançamentos
+dela não podem ser editados, excluídos nem ajustados até ela ser reativada.
+
 Não há configuração de destino nem periodicidade automática. Quem controla
 as finanças decide quando e quanto movimentar.
 
@@ -306,6 +309,11 @@ Vale para receitas, pagamentos de despesas e movimentações da PJ.
 - **Meses anteriores:** o lançamento fica somente para leitura. A correção
   é feita com um **lançamento de ajuste** no mês atual, vinculado ao
   original.
+- **Limite do ajuste:** o lançamento original somado a todos os seus ajustes
+  não pode ficar abaixo de zero. Zerar é permitido e anula o lançamento. O
+  limite vale ao criar, editar ou excluir um ajuste.
+- Lançamento que envolve caixinha inativa só é corrigido depois de reativar a
+  caixinha.
 - Edição ou ajuste que deixaria algum saldo negativo é recusado.
 - Editar ou ajustar uma transferência para o pessoal atualiza também a
   receita vinculada na planilha pessoal (seção 5.5).
@@ -422,8 +430,10 @@ Uma linha pode representar um compromisso, configurado na sub-aba
   exigem linhas diferentes.
 - O sistema preenche somente meses vazios ou que vieram do compromisso;
   meses digitados manualmente não são sobrescritos.
-- Alterar o valor afeta somente meses futuros não pagos; meses pagos ficam
-  congelados.
+- Alterar o valor afeta somente meses futuros não pagos que vieram do
+  compromisso, em despesas e receitas. O mês corrente, os anteriores e os
+  meses pagos mantêm o valor que tinham; para mudar o mês corrente, altere-o
+  em **Do mês**.
 - Nunca são preenchidos meses bloqueados pela janela de edição. Se o
   início for anterior à janela, o valor começa no primeiro mês editável.
 - O fim de um parcelamento **não encerra a linha**: ela deixa de aparecer
@@ -431,12 +441,12 @@ Uma linha pode representar um compromisso, configurado na sub-aba
   situação **Encerrado**.
 - Encerrar o compromisso para as cobranças futuras e mantém os valores já
   lançados.
-- **Total da dívida:**
+- **Total da dívida** (os totais gerais somam somente despesas):
   - total contratado da linha = soma dos valores reais entre início e fim;
   - dívida parcelada restante = parcelas do mês corrente ao fim ainda não
     pagas;
   - compromisso recorrente/mês = soma dos valores configurados das
-    recorrências sem fim já iniciadas no mês corrente (recorrência com
+    despesas com recorrências sem fim já iniciadas no mês corrente (recorrência com
     início futuro ainda não conta);
   - recorrências sem fim não entram na dívida finita.
 - Linhas avulsas não aparecem entre os compromissos.
