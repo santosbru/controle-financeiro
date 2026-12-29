@@ -97,12 +97,12 @@ em cada mês dentro da janela de edição.
 O sistema MUST permitir definir um compromisso recorrente sem fim para uma
 linha, com valor e mês de início. O valor MUST preencher os meses a partir do
 início, apenas os meses ainda vazios, e MUST continuar valendo enquanto o
-compromisso estiver ativo. Alterar o valor MUST NOT mudar meses já preenchidos
-nem meses anteriores. Cada mês MUST continuar editável individualmente.
+compromisso estiver ativo. Alterar o valor MUST NOT mudar meses digitados pelo
+usuário nem meses anteriores. Cada mês MUST continuar editável individualmente.
 
 #### Scenario: Alterar valor padrão
 - **WHEN** em junho o valor padrão de "Internet" muda de R$ 100,00 para R$ 120,00
-- **THEN** os meses futuros vazios passam a R$ 120,00 e os meses já preenchidos continuam como estavam
+- **THEN** os meses futuros vazios ou que vieram do compromisso passam a R$ 120,00, e os meses digitados pelo usuário continuam como estavam
 
 #### Scenario: Início no mês escolhido
 - **WHEN** o usuário cria uma recorrência de R$ 50,00 com início em agosto
@@ -386,8 +386,8 @@ O sistema MUST mostrar, na sub-aba Recorrentes, o total contratado e as
 parcelas restantes de cada linha parcelada, além do total geral. O total
 contratado MUST somar os valores reais entre o início e o fim; as parcelas
 restantes MUST excluir as pagas. O total geral MUST separar o compromisso
-recorrente mensal da dívida parcelada restante. Recorrências sem fim MUST NOT
-ser somadas como dívida finita.
+recorrente mensal da dívida parcelada restante, e MUST somar somente linhas de
+despesa. Recorrências sem fim MUST NOT ser somadas como dívida finita.
 
 #### Scenario: Total de uma linha parcelada
 - **WHEN** a linha "TV ciiene" tem 8 parcelas de R$ 213,00 e nenhuma foi paga
@@ -400,6 +400,11 @@ ser somadas como dívida finita.
 #### Scenario: Parcela paga não entra no restante
 - **WHEN** uma parcela de R$ 261,00 já foi paga
 - **THEN** ela não é somada à dívida parcelada restante
+
+#### Scenario: Receitas não são dívida
+- **WHEN** existem uma despesa recorrente de R$ 100,00, uma receita recorrente de R$ 2.000,00 e uma receita em 3 parcelas de R$ 500,00
+- **THEN** o compromisso recorrente mensal mostra R$ 100,00 e a dívida parcelada restante mostra R$ 0,00
+- **AND** as duas receitas continuam na lista de receitas de Recorrentes
 
 ### Requirement: Linhas exibidas por período
 As telas Mês e Anual MUST mostrar cada linha somente nos meses que lhe
@@ -487,3 +492,29 @@ valores já lançados MUST ser mantidos.
 #### Scenario: Tornar recorrente
 - **WHEN** a avulsa "Academia" tem R$ 90,00 em março e o usuário a torna recorrente com R$ 100,00 a partir de abril, sem fim
 - **THEN** março continua com R$ 90,00, abril em diante recebe R$ 100,00 e a linha aparece entre os compromissos
+
+### Requirement: Alcance da mudança de valor do compromisso
+Ao mudar o valor de uma recorrência ou de um parcelamento, em despesas ou
+receitas, o sistema MUST atualizar somente os meses posteriores ao mês corrente
+que vieram do compromisso e não estão pagos. O mês corrente e os anteriores
+MUST manter o valor que já tinham, mesmo quando não pagos.
+
+#### Scenario: Reajuste não muda o mês corrente nem o anterior
+- **WHEN** em março o valor de uma despesa recorrente iniciada em fevereiro muda de R$ 100,00 para R$ 120,00, sem nenhum mês pago
+- **THEN** fevereiro e março continuam com R$ 100,00 e abril em diante passa a R$ 120,00
+
+#### Scenario: Reajuste de receita
+- **WHEN** em março o valor de uma receita recorrente iniciada em fevereiro muda de R$ 2.000,00 para R$ 2.200,00
+- **THEN** fevereiro e março continuam com R$ 2.000,00 e abril em diante passa a R$ 2.200,00
+
+#### Scenario: Reajuste de parcelamento
+- **WHEN** em março o valor da parcela de um parcelamento de fevereiro a junho muda de R$ 100,00 para R$ 120,00
+- **THEN** fevereiro e março continuam com R$ 100,00 e abril, maio e junho passam a R$ 120,00
+
+#### Scenario: Mês futuro já pago
+- **WHEN** em março o usuário já pagou abril e muda o valor do compromisso
+- **THEN** abril mantém o valor pago e maio em diante recebe o novo valor
+
+#### Scenario: Corrigir o mês corrente
+- **WHEN** o usuário quer que o novo valor valha também para o mês corrente
+- **THEN** ele altera o valor desse mês na sub-aba Do mês
