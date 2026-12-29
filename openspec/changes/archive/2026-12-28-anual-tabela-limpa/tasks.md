@@ -17,4 +17,4 @@
 - [x] 3.1 Atualizar `docs/manual-do-usuario.md` e `regras_de_negocio.md`
 - [x] 3.2 Rodar `npx tsc --noEmit`, `npx eslint` e `npx vitest run` em `financeiro/`
 - [x] 3.3 Conferir a tabela com dados fictícios em 1366px, 1920px e 2560px, nos temas claro e escuro
-- [ ] 3.4 Conferir a tela real, com login, no desktop e no celular
+- [x] 3.4 Conferir a tela real, com login, no desktop e no celular
