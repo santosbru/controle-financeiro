@@ -2,15 +2,23 @@
 import { z } from "zod";
 import { dataIso } from "@/lib/datas";
 import { formatarHora } from "@/lib/horas";
-import { ErroExterno, type Fetch, lerEndereco } from "./http";
+import { enviarHttp, ErroExterno, type Fetch, lerEndereco, PRAZO_ESGOTADO, type ResultadoLogin } from "./http";
 
 const HORA_NORMAL = 0;
 const PERFIL_ABAP = 2;
 const MODO_ALOCAR_HORAS = 2;
 export const CHAMADO_FINALIZADO = 8;
+/** O que a tela envia no período da mensagem (StartDate e EndDate) quando ele fica em branco. */
+const SEM_DATA = "Wed Dec 31 1969";
 
 const idOpcional = z.number().nullish();
-const esquemaLogin = z.object({ access_token: z.string().min(1), userName: z.string() });
+const esquemaLogin = z.object({
+  access_token: z.string().min(1),
+  userName: z.string(),
+  /** Segundos até o token expirar. */
+  expires_in: z.number().positive().nullish().catch(null),
+});
+const esquemaErroLogin = z.object({ error: z.string(), error_description: z.string().nullish() });
 const esquemaGrade = z.object({
   TicketGrid: z.array(z.object({ TicketId: z.number(), TicketExternalId: z.union([z.string(), z.number()]) })).nullish(),
 });
@@ -45,6 +53,8 @@ export type OpcoesLiveops = {
   senha: string;
   usuarioId: number | null;
   recursoId: number | null;
+  /** Token de uma sessão já aberta. */
+  token?: string;
   fetch?: Fetch;
   tempoMs?: number;
 };
@@ -68,13 +78,18 @@ function escaparHtml(t: string): string {
   return t.replace(/[&<>"']/g, (c) => mapa[c]);
 }
 
+export const SESSAO_EXPIRADA = "A conexão com o LiveOps expirou. Conecte de novo em Configurações.";
+
+/** Nomes de erro do login (ex.: ERROR.MFA_BLOCKED, invalid_grant); qualquer outro texto não é mostrado. */
+const NOME_ERRO = /^(ERROR\.[A-Z0-9_.]{1,60}|[a-z]{1,30}(_[a-z]{1,30}){1,4})$/;
+
 export type ClienteLiveops = ReturnType<typeof criarLiveops>;
 
 export function criarLiveops(o: OpcoesLiveops) {
   const base = lerEndereco(o.url, "LIVEOPS_API_URL");
   const orbit = `${base}/v2/orbit`;
-  const buscar = o.fetch ?? fetch;
-  let token: string | null = null;
+  const token = o.token ?? null;
+  let sessaoRecusada = false;
 
   const limpar = (t: string) => {
     let s = t.replaceAll(o.senha, "***");
@@ -82,29 +97,29 @@ export function criarLiveops(o: OpcoesLiveops) {
     return s.replace(/\s+/g, " ").trim().slice(0, 300);
   };
 
-  async function pedir<T>(esquema: z.ZodType<T>, metodo: string, url: string, corpo?: BodyInit, tipo?: string): Promise<T> {
-    let status: number;
-    let texto: string;
+  const enviar = (metodo: string, url: string, corpo?: BodyInit, tipo?: string) =>
+    enviarHttp("O LiveOps", o, metodo, url, {
+      corpo,
+      cabecalhos: { ...(tipo ? { "Content-Type": tipo } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    });
+
+  function ler<T>(esquema: z.ZodType<T>, texto: string): T {
+    let dados: unknown;
     try {
-      const r = await buscar(url, {
-        method: metodo,
-        body: corpo,
-        headers: {
-          "User-Agent": "financeiro/1.0",
-          ...(tipo ? { "Content-Type": tipo } : {}),
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        redirect: "error",
-        cache: "no-store",
-        signal: AbortSignal.timeout(o.tempoMs ?? 30_000),
-      });
-      status = r.status;
-      texto = await r.text();
+      dados = texto.trim() ? JSON.parse(texto) : null;
     } catch {
-      throw new ErroExterno("inacessivel", "O LiveOps não respondeu. Verifique a internet do servidor e tente de novo.");
+      throw new ErroExterno("resposta", "O LiveOps devolveu uma resposta inesperada.");
     }
-    if (status >= 500 || status === 408) {
-      throw new ErroExterno("inacessivel", `O LiveOps está indisponível (${status}).`);
+    const lido = esquema.safeParse(dados);
+    if (!lido.success) throw new ErroExterno("resposta", "O LiveOps devolveu uma resposta inesperada.");
+    return lido.data;
+  }
+
+  async function pedir<T>(esquema: z.ZodType<T>, metodo: string, url: string, corpo?: BodyInit, tipo?: string): Promise<T> {
+    const { status, texto } = await enviar(metodo, url, corpo, tipo);
+    if (status === 401) {
+      sessaoRecusada = true;
+      throw new ErroExterno("sessao", SESSAO_EXPIRADA);
     }
     if (status >= 400) {
       let mensagem = "";
@@ -117,42 +132,73 @@ export function criarLiveops(o: OpcoesLiveops) {
       }
       throw new ErroExterno("recusado", `O LiveOps recusou (${status})${mensagem ? `: ${limpar(mensagem)}` : "."}`);
     }
-    let dados: unknown;
-    try {
-      dados = texto.trim() ? JSON.parse(texto) : null;
-    } catch {
-      throw new ErroExterno("resposta", "O LiveOps devolveu uma resposta inesperada.");
+    return ler(esquema, texto);
+  }
+
+  /** As duas etapas usam a mesma rota. Da resposta, só o nome do erro pode aparecer nas mensagens. */
+  async function autenticar(senha: string, segundaEtapa?: { codigo: string; mfaSession: string }): Promise<ResultadoLogin> {
+    const corpo = new URLSearchParams({
+      grant_type: "password",
+      username: o.email,
+      password: senha,
+      language: "br",
+      loginType: "2",
+      ...(segundaEtapa ? { mfa_code: segundaEtapa.codigo, mfa_session: segundaEtapa.mfaSession } : {}),
+    });
+    const { status, texto } = await enviar("POST", `${base}/v2/auth`, corpo.toString(), "application/x-www-form-urlencoded");
+    if (status < 400) {
+      const r = ler(esquemaLogin, texto);
+      if (r.userName.toLowerCase() !== o.email.toLowerCase()) {
+        throw new ErroExterno("login", "O LiveOps entrou com um usuário diferente do configurado.");
+      }
+      return { tipo: "ativa", token: r.access_token, duracaoSeg: r.expires_in ?? null };
     }
-    const lido = esquema.safeParse(dados);
-    if (!lido.success) throw new ErroExterno("resposta", "O LiveOps devolveu uma resposta inesperada.");
-    return lido.data;
+    let erro: z.infer<typeof esquemaErroLogin> | undefined;
+    try {
+      erro = esquemaErroLogin.safeParse(JSON.parse(texto)).data;
+    } catch {
+      // Não veio da API: é uma página do servidor ou da proteção antirrobô à frente dela.
+      throw new ErroExterno(
+        "inacessivel",
+        `O acesso ao LiveOps foi barrado antes de conferir a senha (${status}). Tente de novo mais tarde.`,
+      );
+    }
+    // O LiveOps pode trocar a sessão do código a cada tentativa.
+    const mfaSession = erro?.error_description || segundaEtapa?.mfaSession;
+    switch (erro?.error) {
+      case "ERROR.MFA_REQUIRED":
+        if (!mfaSession) throw new ErroExterno("resposta", "O LiveOps devolveu uma resposta inesperada.");
+        return { tipo: "codigo", mfaSession };
+      case "ERROR.MFA_INVALID_CODE":
+        if (mfaSession) return { tipo: "codigo", mfaSession, motivo: "Código incorreto ou vencido. Tente de novo ou peça outro código." };
+        break;
+      case "ERROR.MFA_UNAVAILABLE":
+        if (segundaEtapa && mfaSession) {
+          return { tipo: "codigo", mfaSession, motivo: "O LiveOps não conseguiu validar o código agora. Tente de novo." };
+        }
+        throw new ErroExterno("inacessivel", "O LiveOps não conseguiu enviar o código agora. Tente de novo mais tarde.");
+      case "ERROR.MFA_SESSION_EXPIRED":
+        throw new ErroExterno("prazo", PRAZO_ESGOTADO);
+      case "ERROR.LOGIN.BLOCKED":
+      case "ERROR.MFA_BLOCKED":
+        throw new ErroExterno("bloqueado", "O LiveOps bloqueou o acesso temporariamente. Aguarde alguns minutos antes de conectar de novo.");
+    }
+    const nome = erro && NOME_ERRO.test(erro.error) ? limpar(erro.error) : "sem detalhe";
+    throw new ErroExterno("login", `O LiveOps recusou o login (${status}, ${nome}). Confira o e-mail e a senha em Configurações.`);
   }
 
   const json = <T>(esquema: z.ZodType<T>, url: string, corpo: unknown) =>
     pedir(esquema, "POST", url, JSON.stringify(corpo), "application/json");
 
   return {
-    async entrar(): Promise<void> {
-      const corpo = new URLSearchParams({
-        grant_type: "password",
-        username: o.email,
-        password: o.senha,
-        language: "br",
-        loginType: "2",
-      });
-      try {
-        const r = await pedir(esquemaLogin, "POST", `${base}/v2/auth`, corpo.toString(), "application/x-www-form-urlencoded");
-        if (r.userName.toLowerCase() !== o.email.toLowerCase()) {
-          throw new ErroExterno("login", "O LiveOps entrou com um usuário diferente do configurado.");
-        }
-        token = r.access_token;
-      } catch (e) {
-        if (e instanceof ErroExterno && e.tipo === "recusado") {
-          throw new ErroExterno("login", "O LiveOps recusou o login. Confira o e-mail e a senha em Configurações.");
-        }
-        throw e;
-      }
-    },
+    /** Primeira etapa do login; repetir pede um novo código. */
+    entrar: () => autenticar(o.senha),
+
+    /** Segunda etapa: a senha já foi conferida e vai vazia, como na tela do LiveOps. */
+    confirmar: (codigo: string, mfaSession: string) => autenticar("", { codigo, mfaSession }),
+
+    /** Alguma chamada foi recusada por falta de sessão. */
+    sessaoFoiRecusada: () => sessaoRecusada,
 
     async buscarChamado(numero: string): Promise<Chamado | null> {
       const g = await json(esquemaGrade.nullable(), `${orbit}/ticket/listwithcount`, {
@@ -169,10 +215,13 @@ export function criarLiveops(o: OpcoesLiveops) {
       return (await pedir(z.unknown(), "GET", url)) !== null;
     },
 
+    /** Horas já lançadas para um dia trabalhado, não importa quando a mensagem foi escrita. */
     async horasNoDia(data: Date, numeroChamado: string): Promise<HorasNoDia> {
       const linhas = await json(esquemaRelatorio, `${orbit}/report/ticketEntryHours`, {
-        StartDate: dataRelatorio(data),
-        EndDate: dataRelatorio(new Date(data.getTime() + 24 * 60 * 60 * 1000)),
+        StartDate: SEM_DATA,
+        EndDate: SEM_DATA,
+        StartDateAloc: dataRelatorio(data),
+        EndDateAloc: dataRelatorio(new Date(data.getTime() + 24 * 60 * 60 * 1000)),
         ShowZeroEntry: false,
         TechnicalResourceId: o.recursoId,
       });

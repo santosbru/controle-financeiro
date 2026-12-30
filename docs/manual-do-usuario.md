@@ -2,9 +2,8 @@
 
 *Você sonha, Sancho faz as contas.*
 
-> **Primeira versão.** Este manual descreve o sistema como implementado na
-> change `mvp-financeiro-pj-pessoal` (regras de negócio v1.6). Os nomes de
-> telas e botões citados são os da aplicação.
+> Este manual descreve o sistema como implementado em 30/12/2026 (regras de
+> negócio v1.7). Os nomes de telas e botões citados são os da aplicação.
 
 ---
 
@@ -128,17 +127,52 @@ Só o administrador acessa a tela **Configurações**.
 | Configuração | O que faz |
 |---|---|
 | **Valor da hora** | Valor usado no fechamento dos apontamentos. O valor que vale é o que estiver configurado **no momento do fechamento**. Mudar depois não altera faturamentos já fechados. |
-| **Dia padrão de vencimento pessoal** | Usado para despesas pessoais que não têm dia de vencimento próprio. |
-| **Integração LiveOps e Portal** | E-mail (o mesmo nos dois sistemas), senha do LiveOps, senha Orbit e os dois ids do LiveOps, usados para registrar os apontamentos. |
+| **Dia padrão de vencimento das despesas pessoais** | Usado para despesas pessoais que não têm dia de vencimento próprio. |
+| **Integração LiveOps e Portal** | E-mail (o mesmo nos dois sistemas), senha do LiveOps, senha Orbit e os dois ids do LiveOps, usados para registrar os apontamentos e verificar a aprovação. |
 
 Na integração, as senhas salvas nunca aparecem na tela: o campo mostra
 **Senha salva**. Deixe em branco para manter a atual, ou use **Remover
-senha**. Depois de salvar, clique em **Testar LiveOps** para conferir o
-login. A senha Orbit já pode ser salva, mas ainda não é usada: a verificação
-no portal será a próxima etapa.
+senha**.
+
+**Onde encontrar os dois ids do LiveOps:**
+
+1. Entre no LiveOps pelo Chrome ou Edge e abra as ferramentas do
+   desenvolvedor (**F12**).
+2. Na aba **Aplicativo** (Application), em **Armazenamento local** (Local
+   storage), escolha o endereço do LiveOps e abra o item `currentUser`.
+3. O valor de `id` é o **Id do usuário no LiveOps**, e o de
+   `generalSystemUserId` é o **Id do recurso técnico**.
+
+> Esse item também guarda o seu acesso ao LiveOps. Copie só os dois números e
+> não envie o restante a ninguém.
 
 > Atenção: se você mudar o valor da hora com o mês aberto, o mês inteiro
 > será calculado com o novo valor no fechamento.
+
+### 4.1 Conectar ao LiveOps e ao portal Orbit
+
+Os dois sistemas enviam um código por e-mail a cada login, e cada um tem a
+sua conexão. Conecte ao LiveOps antes de registrar os apontamentos e ao
+portal antes de verificar a aprovação.
+
+1. Salve o e-mail e, em **Senha LiveOps**, a senha que você usa em "Entrar com Orbit (Acesso Colaborador)" na tela do LiveOps. Para o portal, preencha a **Senha Orbit**. Depois clique em **Conectar ao LiveOps** ou **Conectar ao portal Orbit**.
+2. Digite os 6 dígitos recebidos no e-mail da conta e clique em **Confirmar
+   código**. Você tem até 10 minutos. Se o sistema não pedir o código, a
+   conexão é feita direto.
+3. O cartão passa a mostrar **Conectado**, com a validade quando ela é
+   conhecida.
+
+Enquanto a conexão valer, nenhum código novo é pedido, mesmo que o sistema
+seja reiniciado. Quando ela expirar, conecte de novo.
+
+- **Conectando aos dois:** faça um de cada vez, para não trocar os códigos.
+- **O código não chegou ou venceu:** clique em **Enviar outro código** e use
+  só o mais recente.
+- **Acesso bloqueado por excesso de tentativas:** aguarde antes de conectar
+  de novo.
+- **Desconectar:** encerra a conexão aqui. Trocar o e-mail encerra as
+  duas; trocar ou remover uma senha encerra a do sistema dela.
+- **Desistir antes de informar o código:** clique em **Cancelar**.
 
 ---
 
@@ -180,13 +214,16 @@ dia 2.
 | `Com Erro` | Houve problema no lançamento ou na conferência. Informe o motivo. |
 
 - `Pendente` pode virar `Lançado` pelo botão **Registrar no LiveOps**
-  (seção 5.2.1). Os demais casos são manuais.
-- Você confere o site externo e muda o status manualmente: escolha o
+  (seção 5.2.1), e `Lançado` pode virar `OK` ou `Com Erro` pelo botão
+  **Verificar no portal** (seção 5.2.2).
+- Você também pode conferir o site e mudar o status manualmente: escolha o
   status na linha (e o motivo, se for `Com Erro`) e clique em **OK**.
 - Enquanto o mês estiver aberto, `Com Erro` pode voltar para `Pendente`,
   `Lançado` ou `OK`.
 
 #### 5.2.1 Registrar no LiveOps (só administrador)
+
+Antes, conecte ao LiveOps em Configurações (seção 4.1).
 
 1. Clique em **Registrar no LiveOps**. A lista mostra os apontamentos
    `Pendente` do mês. Nada é enviado ainda.
@@ -200,15 +237,45 @@ deve ser lançada direto no LiveOps.
 
 | Resultado | Como fica | O que fazer |
 |---|---|---|
-| Lançado | `Lançado` | Conferir a aprovação no portal. |
+| Lançado | `Lançado` | Verifique a aprovação no portal (seção 5.2.2). |
 | Recusado pelo LiveOps | `Com Erro`, com o motivo | Corrija e volte para `Pendente` para lançar de novo. |
-| Não enviado | `Pendente`, com aviso | Veja o aviso: chamado não encontrado ou finalizado, conta não alocada, outro mês, término em `24:00` ou possível duplicidade. |
+| Não enviado | `Pendente`, com aviso | Veja o aviso: chamado não encontrado ou finalizado, conta não alocada, outro mês, término em `24:00`, possível duplicidade ou conexão expirada. |
 | Sem confirmação | `Lançado`, com aviso | Confira no LiveOps. Se não estiver lá, volte para `Pendente`. |
+
+Se a conexão expirar no meio do envio, o que já foi lançado fica `Lançado` e
+o restante continua `Pendente`. Conecte de novo e registre os que faltaram.
 
 > Atenção: voltar para `Pendente` um apontamento que já está no LiveOps
 > pode duplicar as horas. Editar ou excluir aqui também **não** altera o que
-> já foi lançado lá. Se um lançamento foi reprovado, corrija-o no LiveOps e
-> mude o status para `Lançado`.
+> já foi lançado lá. Se um lançamento foi reprovado, veja a seção 5.2.2.
+
+#### 5.2.2 Verificar no portal (só administrador)
+
+Antes, conecte ao portal Orbit em Configurações (seção 4.1).
+
+Clique em **Verificar no portal** e aguarde o resumo. O sistema procura no
+portal cada apontamento `Lançado` do mês, pela data, início e fim. É só uma
+consulta: nada é alterado no portal.
+
+| No portal | Como fica | O que fazer |
+|---|---|---|
+| Aprovado | `OK` | Nada. |
+| Aguardando aprovação ou em processamento | `Lançado` | Verifique de novo mais tarde. |
+| Reprovado ou com erro | `Com Erro`, com o motivo | Corrija, como explicado abaixo. |
+| Não encontrado, repetido, em outro chamado ou com status desconhecido | `Lançado`, com aviso | Confira no portal e, se preciso, mude o status manualmente. |
+
+Se a conexão expirar no meio, o que já foi verificado mantém o resultado e o
+restante continua `Lançado`. Conecte de novo e verifique outra vez.
+
+**Como corrigir um reprovado:**
+
+1. Corrija o lançamento no próprio LiveOps.
+2. Se a data ou o horário mudou, use **Editar** para deixar igual aqui.
+3. Mude o status para `Lançado` e verifique de novo depois. Não volte para
+   `Pendente`, para não lançar as horas outra vez.
+
+Um apontamento já `OK` não é verificado de novo. Se a aprovação for desfeita
+no portal, mude o status manualmente antes de fechar o mês.
 
 ### 5.3 Fechar o mês
 
@@ -231,7 +298,7 @@ Passo a passo:
    e também lista o que impede o fechamento (pendentes, mês anterior aberto,
    valor da hora não definido).
 3. Clique em **Fechar mês** e confirme na mensagem que mostra o valor.
-5. O faturamento aparece em **Finanças PJ** como `Aguardando pagamento`.
+4. O faturamento aparece em **Finanças PJ** como `Aguardando pagamento`.
 
 Depois do fechamento:
 
@@ -274,7 +341,10 @@ O **Painel** mostra:
 3. receitas do mês (o que **entrou** no saldo principal no mês);
 4. despesas pendentes e despesas pagas do mês;
 5. faturamentos a receber (com previsão e atraso);
-6. despesas vencidas ou que vencem nos próximos 5 dias.
+6. despesas do mês atual vencidas ou que vencem nos próximos 5 dias.
+
+As despesas de outros meses ficam em **Despesas do mês**. As recorrentes só
+entram no Painel depois de geradas (seção 6.4).
 
 > **Regra geral:** nenhum saldo da PJ pode ficar negativo, nem o principal
 > nem as caixinhas. Qualquer operação que deixaria um saldo negativo é
@@ -288,7 +358,7 @@ Depois do fechamento dos apontamentos, o faturamento segue estas etapas:
 |---|---|---|
 | 1. Faturamento criado | Nada; ele vem do fechamento. | `Aguardando pagamento` |
 | 2. Nota fiscal | Em **Faturamentos**, informe o **número** e a **data de emissão** e clique em **Registrar** (até o dia 5 do mês seguinte). O valor é o do faturamento e não muda. | `Aguardando pagamento` |
-| 3. Recebimento | Quando o dinheiro cair, informe a **data real** na coluna Recebimento e clique em **Confirmar**. | `Recebido` |
+| 3. Recebimento | Com a nota registrada e o dinheiro na conta, informe a **data real** na coluna Recebimento e clique em **Confirmar**. | `Recebido` |
 
 - O dinheiro **só entra no saldo principal quando você confirma o
   recebimento**.
@@ -347,7 +417,8 @@ Existem dois tipos:
    pagamento é recusado.
 3. Despesa pendente pode ser editada (**Editar**); uma ocorrência
    recorrente pode ser **cancelada** (e reativada); uma avulsa pode ser
-   **excluída**.
+   **excluída**. Ao editar uma recorrente, o vencimento precisa continuar no
+   mesmo mês.
 
 Observações:
 
@@ -430,7 +501,8 @@ R$ 50,00 em maio.
 
 O extrato mostra todas as entradas e saídas do saldo principal:
 faturamentos recebidos, outras receitas, pagamentos de despesas,
-transferências para o pessoal, para caixinhas e resgates de caixinhas.
+transferências para o pessoal e para caixinhas, resgates de caixinhas e
+ajustes.
 
 - Filtros: data inicial e final, tipo de movimentação, categoria e
   descrição.
@@ -701,8 +773,8 @@ histórico próprio.
   - Conta com histórico e saldo zero: não pode ser excluída, mas pode ser
     **inativada**.
   - Conta sem movimentações: pode ser excluída, com confirmação.
-  - Conta inativa não recebe Guardar nem Resgatar; para voltar a usar,
-    marque **Ativa**.
+  - Conta inativa não recebe Guardar nem Resgatar, e o histórico dela não
+    pode ser corrigido; para voltar a usar, marque **Ativa**.
 - Guardar ou resgatar **não altera** o resultado nem o saldo acumulado da
   planilha. Por isso o Painel mostra o total nas Contas no cartão
   **Guardado nas Contas**, separado do saldo acumulado.
@@ -712,8 +784,10 @@ histórico próprio.
 ## 8. Perguntas frequentes
 
 **Não consigo fechar o mês.**
-Ainda há apontamentos `Pendente` ou `Lançado` no mês. Confira no site
-externo e mude cada um para `OK` ou `Com Erro`.
+O quadro **Fechamento** mostra o que falta. Se ainda há apontamentos
+`Pendente` ou `Lançado`, o administrador pode usar **Registrar no LiveOps** e
+**Verificar no portal** (seções 5.2.1 e 5.2.2). Ou confira no site externo e
+mude cada um para `OK` ou `Com Erro`.
 
 **Fechei o mês errado.**
 Se a nota fiscal ainda não foi registrada, cancele o fechamento
@@ -757,11 +831,12 @@ próprio no Painel.
 Não. Gerar de novo o mesmo mês não cria despesas repetidas.
 
 **O sistema pediu login de novo.**
-A sessão expira após 8 horas sem uso, após 7 dias ou quando a senha é
-trocada.
+A sessão expira após 8 horas sem uso ou após 7 dias. Ela também termina
+quando a senha é trocada em outro computador ou redefinida pelo
+administrador.
 
 **Posso importar minha planilha Excel ou exportar os dados?**
-Não na primeira versão.
+Não. O sistema ainda não importa nem exporta dados.
 
 ---
 
@@ -770,6 +845,9 @@ Não na primeira versão.
 | Termo | Significado |
 |---|---|
 | **Apontamento** | Registro de um período de trabalho em um dia, vinculado a um número de chamado. |
+| **LiveOps** | Sistema externo onde as horas são lançadas. |
+| **Portal Orbit** | Sistema externo onde a gerência aprova as horas lançadas. |
+| **Conexão** | Acesso ao LiveOps ou ao portal feito com o código enviado por e-mail; vale até expirar. |
 | **Fechamento** | Ação que encerra o mês dos apontamentos e gera o faturamento. |
 | **Faturamento** | Valor do mês: horas `OK` × valor da hora. Único por mês. |
 | **Nota fiscal** | Documento emitido pelo contador com base no faturamento; registrado no sistema com número e data. |

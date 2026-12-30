@@ -36,6 +36,6 @@ export function decifrar(cifrado: string, campo: string): string {
     d.setAuthTag(Buffer.from(tag, "base64"));
     return Buffer.concat([d.update(Buffer.from(dados, "base64")), d.final()]).toString("utf8");
   } catch {
-    falhar("Não foi possível ler a senha salva: a CHAVE_CREDENCIAIS mudou. Informe as senhas de novo em Configurações.");
+    falhar("Não foi possível ler os dados salvos: a CHAVE_CREDENCIAIS mudou. Informe as senhas de novo em Configurações e conecte outra vez.");
   }
 }

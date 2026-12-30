@@ -1,8 +1,8 @@
-# Regras de negócio — Aplicação financeira PJ e pessoal
+# Regras de negócio — Sancho (financeiro PJ e pessoal)
 
-**Versão:** 1.6
-**Data:** 08/12/2026
-**Status:** Em definição. Itens marcados como "A definir" ainda não foram decididos.
+**Versão:** 1.7
+**Data:** 30/12/2026
+**Status:** Descreve as regras como implementadas. O que ficou fora está na seção 9.
 
 Este documento cobre o domínio: módulos, fluxos e regras. A parte técnica
 (stack, segurança, permissões, interface e modelo de dados) está em
@@ -12,8 +12,8 @@ Este documento cobre o domínio: módulos, fluxos e regras. A parte técnica
 
 ## 1. Visão geral
 
-Aplicação privada para controle financeiro pessoal e de uma empresa (PJ),
-integrada a um módulo de apontamentos de horas.
+O Sancho é uma aplicação privada para controle financeiro pessoal e de uma
+empresa (PJ), integrada a um módulo de apontamentos de horas.
 
 **Fluxo principal:**
 
@@ -63,13 +63,26 @@ zero.
 | `OK`         | Conferido e aprovado no site.                  |
 | `Com Erro`   | Problema na inserção ou na conferência.        |
 
-- O usuário confere o site externo e atualiza o status manualmente.
+- O usuário confere o site externo e pode atualizar o status manualmente.
 - O administrador também pode registrar no LiveOps os `Pendente` que
   escolher: lançado vira `Lançado`; recusado vira `Com Erro`; não enviado
   continua `Pendente`, com aviso.
 - Se o resultado do envio for incerto, fica `Lançado` com aviso e não é
   reenviado automaticamente, para não duplicar horas.
+- O registro exige uma conexão ativa com o LiveOps, feita pelo administrador
+  em Configurações com o código enviado por e-mail. O registro nunca inicia
+  o login. Se a conexão expirar no meio, o que não foi lançado continua
+  `Pendente`.
 - O registro é sempre de hora normal, perfil Abap e mensagem privada.
+- O administrador também pode verificar no portal Orbit os `Lançado` do mês,
+  com uma conexão ativa com o portal. A busca é por data, hora inicial e hora
+  final: aprovado vira `OK`; aguardando ou em processamento continua
+  `Lançado`; reprovado ou com erro vira `Com Erro`, com o motivo.
+- Sem lançamento correspondente, com mais de um, com outro chamado ou com
+  status desconhecido, continua `Lançado`, com aviso. Na dúvida, nunca vira
+  `OK`.
+- A verificação só consulta o portal, não revê o que já está `OK` e não
+  sobrescreve uma mudança feita durante a consulta.
 - Somente `OK` entra no faturamento do mês.
 - `Com Erro` é corrigível enquanto o mês estiver aberto; pode voltar para
   `Pendente`, `Lançado` ou `OK`.
@@ -91,9 +104,11 @@ zero.
 Um mês tem dois estados: **aberto** e **fechado**. O fechamento é uma ação
 explícita do usuário, não automática por data.
 
-**Pré-condição:**
+**Pré-condições:**
 
-- Nenhum apontamento `Pendente` ou `Lançado` no mês.
+- O mês tem pelo menos um apontamento, e nenhum `Pendente` ou `Lançado`.
+- O valor/hora está definido em Configurações.
+- Os meses anteriores com apontamentos estão fechados (seção 3.5).
 
 O fechamento dos Apontamentos **não depende** das despesas da PJ. Assim, a
 nota fiscal sempre pode ser emitida, mesmo com despesa PJ pendente. Este é
@@ -134,7 +149,8 @@ o único fechamento mensal do sistema; a PJ não tem fechamento (seção 4.1).
 
 ### 3.5 Decisões da primeira versão
 
-Decididas em 08/12/2026 (detalhes em `openspec/changes/mvp-financeiro-pj-pessoal`):
+Decididas em 08/12/2026 (detalhes em
+`openspec/changes/archive/2026-12-10-mvp-financeiro-pj-pessoal`):
 
 - **Validação:** recusar horário sobreposto no mesmo dia, hora final menor
   ou igual à inicial e data futura.
@@ -182,6 +198,7 @@ Exibir:
 4. Despesas pendentes.
 5. Despesas pagas.
 6. Faturamento dos Apontamentos.
+7. Despesas do mês corrente vencidas ou que vencem em até 5 dias.
 
 Também haverá acesso ao extrato geral e às movimentações.
 
@@ -225,9 +242,10 @@ Campos: descrição, categoria, valor, dia de vencimento, periodicidade
 (ex.: mensal ou anual), data de início, data de término opcional e situação
 ativa/inativa.
 
-- O sistema gera as ocorrências do mês quando o mês é aberto pela
-  primeira vez, ou pelo botão **"Gerar despesas do mês"**. Não há
-  geração automática por agendamento.
+- O sistema gera as ocorrências quando o usuário abre, em **Despesas do
+  mês**, o mês atual ou um anterior, ou pelo botão **"Gerar despesas do
+  mês"**. Um mês futuro só é gerado pelo botão. Não há geração automática
+  por agendamento.
 - A geração não duplica ocorrências: gerar de novo o mesmo mês não cria
   lançamentos repetidos.
 - Cada ocorrência inicia como `Pendente`.
@@ -302,7 +320,10 @@ Regras:
 
 ### 4.6.1 Correção de lançamentos
 
-Vale para receitas, pagamentos de despesas e movimentações da PJ.
+Vale para receitas, pagamentos de despesas e movimentações da PJ. O
+recebimento do faturamento é exceção: como é sempre integral, não pode ser
+editado nem ajustado. Ele só pode ser excluído, no mesmo mês, e o faturamento
+volta a `Aguardando pagamento`.
 
 - **Mesmo mês:** um lançamento pode ser editado enquanto o mês corrente
   for o mesmo mês da data do lançamento. Os saldos são recalculados.
@@ -328,6 +349,7 @@ Reúne todas as entradas e saídas do saldo principal:
 - Transferências para Finanças pessoais.
 - Transferências para caixinhas.
 - Resgates de caixinhas.
+- Lançamentos de ajuste.
 
 Filtros: data inicial e final, tipo de movimentação, categoria e descrição.
 
@@ -346,7 +368,8 @@ Decididas em 08/12/2026:
 - **Recorrência inativada:** ocorrências já geradas continuam como estão.
 - **Vencimento em dia inexistente no mês:** usa o último dia do mês.
 - **Despesa anual:** vence no mês da data de início.
-- **Caixinha com saldo:** não pode ser excluída nem inativada.
+- **Caixinha com saldo:** não pode ser excluída nem inativada. Com
+  histórico e saldo zero, só pode ser inativada.
 - **"Receitas do mês" no painel:** por caixa (o que entrou no mês).
 - **Impostos (DAS, contador):** despesas comuns da PJ. Pró-labore ×
   lucros fica fora da primeira versão.
@@ -544,8 +567,10 @@ Decididas em 08/12/2026:
 - Exibe o cartão único **Guardado nas Contas** com o total guardado e o
   saldo de cada Conta ativa, o atalho **Gerenciar Contas** e, quando houver
   mais de cinco Contas, **Ver todas**.
-- Lista as despesas pendentes vencidas ou que vencem em até 5 dias.
-- Resume as despesas do mês em pagas e pendentes (valor e quantidade).
+- Lista as despesas pendentes do mês corrente vencidas ou que vencem em até
+  5 dias.
+- Resume as despesas do mês em pagas e pendentes, com o valor de cada grupo e
+  a quantidade de pendentes.
 - O total das Contas aparece separado do saldo acumulado.
 
 ### 5.11 Mês
@@ -575,7 +600,8 @@ Decididas em 08/12/2026:
 - Conta com saldo diferente de zero não pode ser inativada nem excluída.
   Conta com histórico e saldo zero só pode ser inativada. Conta sem
   movimentações pode ser excluída, com confirmação.
-- Conta inativa não recebe nem envia movimentações até ser reativada.
+- Conta inativa não recebe nem envia movimentações, e o histórico dela não
+  pode ser corrigido até ela ser reativada.
 - Movimentações das Contas **não alteram** o resultado nem o saldo
   acumulado da planilha; por isso o total das Contas é exibido à parte.
 - As Contas não seguem a janela de edição da planilha: correções são
@@ -600,16 +626,31 @@ Decididas em 08/12/2026:
 - Saída da PJ e entrada pessoal ficam vinculadas.
 - Não é necessário lançar a receita novamente.
 - Correções são feitas na PJ e refletem na planilha pessoal (seção 4.6.1).
-- Transferências de caixinhas para o pessoal também geram entrada
-  correspondente; a linha de destino está em aberto (seção 5.9).
+- Transferências de caixinhas para o pessoal também entram na linha
+  **Salário** (seção 5.9).
 
 ---
 
 ## 7. Configurações
 
+Só o administrador acessa a tela Configurações, que reúne:
+
 - Valor atual da hora dos Apontamentos.
 - Dia padrão de vencimento das despesas pessoais.
-- Preferência de tema claro/escuro (armazenada no navegador).
+- Integração LiveOps e Portal: e-mail (o mesmo nos dois sistemas), senha do
+  LiveOps, senha Orbit, os dois ids do LiveOps e a conexão com cada sistema
+  (seção 3.2).
+
+Regras da integração:
+
+- As senhas e as conexões ficam cifradas e nunca voltam para a tela.
+- Cada sistema tem a sua conexão, feita com o código enviado por e-mail e
+  válida até expirar. O administrador pode desconectar quando quiser.
+- Trocar o e-mail encerra as duas conexões; trocar ou remover uma senha
+  encerra a do sistema dela.
+
+A preferência de tema claro/escuro fica no cabeçalho e é armazenada no
+navegador.
 
 ---
 
@@ -630,15 +671,15 @@ Decididas em 08/12/2026:
 
 As pendências que travavam a primeira versão foram decididas em
 08/12/2026 (seções 3.5, 4.8, 5.9 e `arquitetura.md`). O contrato de
-comportamento está nas specs de `openspec/changes/mvp-financeiro-pj-pessoal`.
+comportamento está nas specs de `openspec/specs`.
 
-### Ainda em aberto
+Não há decisão em aberto no momento. As duas últimas foram resolvidas:
 
-- **Backup:** pasta de destino, horário definitivo e rotina de teste de
-  restauração (ver `arquitetura.md`).
-- ~~**Saldo acumulado pessoal:** como deixar claro na tela que ele é uma
-  projeção (inclui despesas pendentes).~~ Resolvido: o Painel e a planilha
-  rotulam o saldo como projeção e o total das Contas aparece separado.
+- **Backup:** pasta, horário e quantidade de arquivos são definidos na
+  instalação; a restauração e o teste periódico estão em
+  `docs/guia-de-deploy.md`.
+- **Saldo acumulado pessoal:** o Painel rotula o saldo como projeção (ele
+  inclui despesas pendentes) e mostra o total das Contas separado.
 
 ### Fora da primeira versão
 
@@ -652,6 +693,24 @@ comportamento está nas specs de `openspec/changes/mvp-financeiro-pj-pessoal`.
 ---
 
 ## 10. Histórico de decisões
+
+**30/12/2026 — versão 1.7** (reúne o que mudou desde a 1.6)
+
+- **Apontamentos:** número do chamado obrigatório (seção 3.1); registro no
+  LiveOps e verificação no portal Orbit, com conexão por código enviado por
+  e-mail (seções 3.2 e 7).
+- **Correções na PJ:** o ajuste não pode deixar o lançamento abaixo de zero, e
+  um lançamento de caixinha inativa só é corrigido depois de reativá-la
+  (seções 4.5 e 4.6.1).
+- **Finanças pessoais:** telas Painel, Mês, Contas e Anual, com a Anual
+  somente leitura (seções 5.1, 5.10, 5.11 e 5.12); linhas exibidas só no
+  período delas (seção 5.2); parcelamentos, total da dívida e mudança de
+  valor restrita aos meses futuros não pagos (seção 5.4).
+- **Revisão do texto:** ajustados ao comportamento atual as condições do
+  fechamento (seção 3.4), a geração das despesas recorrentes (seção 4.4), a
+  correção do recebimento do faturamento (seção 4.6.1), o destino das
+  transferências de caixinha (seção 6.2) e as pendências já resolvidas
+  (seção 9).
 
 **08/12/2026 — versão 1.6** (revisão das decisões provisórias)
 
@@ -758,4 +817,5 @@ comportamento está nas specs de `openspec/changes/mvp-financeiro-pj-pessoal`.
 - Preservar valores históricos quando configurações futuras forem
   alteradas.
 - Não implementar auditoria completa, integração bancária, e-mail ou
-  automações externas no MVP, salvo decisão posterior.
+  automações externas no MVP, salvo decisão posterior. A integração com o
+  LiveOps e o portal Orbit foi decidida depois, em 21/12/2026.

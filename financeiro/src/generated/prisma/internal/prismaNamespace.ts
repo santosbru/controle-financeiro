@@ -1775,6 +1775,10 @@ export const ConfiguracaoScalarFieldEnum = {
   senhaOrbit: 'senhaOrbit',
   liveopsUsuarioId: 'liveopsUsuarioId',
   liveopsRecursoId: 'liveopsRecursoId',
+  sessaoLiveops: 'sessaoLiveops',
+  sessaoLiveopsExpiraEm: 'sessaoLiveopsExpiraEm',
+  sessaoOrbit: 'sessaoOrbit',
+  sessaoOrbitExpiraEm: 'sessaoOrbitExpiraEm',
   updatedAt: 'updatedAt',
   updatedBy: 'updatedBy'
 } as const

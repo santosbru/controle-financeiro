@@ -68,12 +68,18 @@ sessão MUST ser `HttpOnly` e `SameSite`.
 - **THEN** o sistema encerra a sessão e exige novo login
 
 ### Requirement: Encerramento de sessões ao trocar senha ou desativar conta
-O sistema MUST encerrar todas as sessões de um usuário quando a senha dele
-for alterada ou redefinida, ou quando a conta for desativada.
+Quando o usuário trocar a própria senha, o sistema MUST encerrar as outras
+sessões dele e MUST manter a sessão em que a troca foi feita. O sistema MUST
+encerrar todas as sessões de um usuário quando o administrador redefinir a
+senha dele ou desativar a conta.
 
 #### Scenario: Troca de senha
 - **WHEN** um usuário altera a própria senha
-- **THEN** as outras sessões abertas desse usuário são encerradas
+- **THEN** as outras sessões abertas desse usuário são encerradas e a sessão atual continua aberta
+
+#### Scenario: Senha redefinida
+- **WHEN** o administrador redefine a senha de um usuário
+- **THEN** todas as sessões desse usuário são encerradas
 
 #### Scenario: Conta desativada
 - **WHEN** o administrador desativa uma conta

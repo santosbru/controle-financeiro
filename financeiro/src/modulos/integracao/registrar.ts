@@ -4,24 +4,13 @@ import { type AnoMes, diaDeDb, hoje, mesmoMes } from "@/lib/datas";
 import type { Db } from "@/lib/db";
 import { falhar } from "@/lib/erros";
 import { type Ctx, listarMes, mesFechado } from "@/modulos/apontamentos/servico";
-import { credenciaisLiveops } from "./credenciais";
+import { abrirLiveops } from "./conexao";
 import { ErroExterno, type Fetch } from "./http";
-import { CHAMADO_FINALIZADO, type Chamado, type ClienteLiveops, criarLiveops } from "./liveops";
+import { CHAMADO_FINALIZADO, type Chamado, type ClienteLiveops, SESSAO_EXPIRADA } from "./liveops";
 
 export const AVISO_NAO_CONFIRMADO = "Envio não confirmado: confira no LiveOps antes de lançar de novo.";
 
 export type ResumoRegistro = { lancados: number; recusados: number; naoEnviados: number; naoConfirmados: number };
-
-/** Cliente com as credenciais salvas. */
-export async function abrirLiveops(db: Db, buscar?: Fetch) {
-  const c = await credenciaisLiveops(db);
-  return { cliente: criarLiveops({ url: process.env.LIVEOPS_API_URL, ...c, fetch: buscar }), ...c };
-}
-
-export async function testarLiveops(db: Db, buscar?: Fetch) {
-  const { cliente } = await abrirLiveops(db, buscar);
-  await cliente.entrar();
-}
 
 /** O relatório traz horas decimais arredondadas: tolera um minuto por lançamento. */
 const folga = (lancamentos: number) => Math.max(1, lancamentos);
@@ -84,6 +73,14 @@ async function enviar(
     return "lancados";
   } catch (e) {
     if (!(e instanceof ErroExterno)) throw e;
+    if (e.tipo === "sessao") {
+      // Recusado por falta de sessão: nada foi lançado, então a reserva é desfeita.
+      await db.apontamento.updateMany({
+        where: reservado,
+        data: { status: "PENDENTE", avisoIntegracao: `Não enviado: ${e.message}`, updatedBy: ctx.usuarioId },
+      });
+      return "naoEnviados";
+    }
     if (e.tipo !== "recusado") return "naoConfirmados";
     await db.apontamento.updateMany({
       where: reservado,
@@ -97,21 +94,21 @@ export async function registrarNoLiveops(db: Db, m: AnoMes, ids: number[], ctx: 
   if (await mesFechado(db, m)) falhar("Este mês está fechado: os apontamentos dele são somente leitura.");
   const escolhidos = (await listarMes(db, m)).filter((a) => a.status === "PENDENTE" && ids.includes(a.id));
   if (!escolhidos.length) falhar("Selecione ao menos um apontamento pendente deste mês.");
-  const { cliente, usuarioId, recursoId } = await abrirLiveops(db, buscar);
+  const { cliente, usuarioId, recursoId, esquecerSessao } = await abrirLiveops(db, ctx, buscar);
   if (!usuarioId) falhar("Informe o id do usuário no LiveOps em Configurações.");
   if (!recursoId) falhar("Informe o id do recurso técnico no LiveOps em Configurações.");
-  await cliente.entrar();
 
   const resumo: ResumoRegistro = { lancados: 0, recusados: 0, naoEnviados: 0, naoConfirmados: 0 };
-  let foraDoAr: string | null = null;
+  /** Motivo que vale para todos os itens seguintes: LiveOps fora do ar ou sessão expirada. */
+  let interrompido: string | null = null;
   // Um por vez: a conferência de duplicidade de um item depende do resultado do anterior.
   for (const a of escolhidos) {
     let conferido: Awaited<ReturnType<typeof conferir>>;
     try {
-      conferido = foraDoAr ?? (await conferir(db, cliente, a, ctx.agora));
+      conferido = interrompido ?? (await conferir(db, cliente, a, ctx.agora));
     } catch (e) {
       if (!(e instanceof ErroExterno)) throw e;
-      if (e.tipo === "inacessivel") foraDoAr = e.message;
+      if (e.tipo === "inacessivel") interrompido = e.message;
       conferido = e.message;
     }
     if (typeof conferido === "string") {
@@ -125,7 +122,9 @@ export async function registrarNoLiveops(db: Db, m: AnoMes, ids: number[], ctx: 
     } else {
       resumo.naoEnviados++;
     }
+    if (cliente.sessaoFoiRecusada()) interrompido = SESSAO_EXPIRADA;
   }
+  if (cliente.sessaoFoiRecusada()) await esquecerSessao();
   return resumo;
 }
 

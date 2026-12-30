@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Fragment } from "react";
 import { FormAcao } from "@/components/form-acao";
 import { SeletorMes } from "@/components/seletor-mes";
 import { Aviso, Badge, Button, Card, CardTitle, Input, Label, PageTitle, Select, Table, Td, Th } from "@/components/ui";
@@ -12,6 +13,7 @@ import { listarMes, resumoFechamento, STATUS_LABEL } from "@/modulos/apontamento
 import { acaoCancelarFechamento, acaoCriar, acaoEditar, acaoExcluir, acaoFechar, acaoStatus } from "./acoes";
 import { OcultarValores } from "./ocultar-valores";
 import { RegistrarLiveops } from "./registrar-liveops";
+import { VerificarPortal } from "./verificar-portal";
 
 export const metadata: Metadata = { title: "Apontamentos" };
 
@@ -95,7 +97,13 @@ export default async function Apontamentos({ searchParams }: PageProps<"/apontam
         </Card>
       )}
 
-      {!bloqueado && u.admin && <RegistrarLiveops m={m} pendentes={lista.filter((a) => a.status === "PENDENTE")} />}
+      {!bloqueado && u.admin && (
+        // A chave descarta o resumo da operação ao trocar de mês.
+        <Fragment key={`${m.ano}-${m.mes}`}>
+          <RegistrarLiveops m={m} pendentes={lista.filter((a) => a.status === "PENDENTE")} />
+          <VerificarPortal m={m} lancados={r.porStatus.LANCADO.apontamentos} />
+        </Fragment>
+      )}
 
       <Card className="p-0">
         <Table>

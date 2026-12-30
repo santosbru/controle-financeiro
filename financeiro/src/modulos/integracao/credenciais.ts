@@ -1,10 +1,10 @@
 // Credenciais dos sistemas externos. As senhas ficam cifradas e nunca são devolvidas à tela.
+import type { Configuracao } from "@/generated/prisma/client";
 import { cifrar, decifrar, temChave } from "@/lib/cripto";
 import type { DbOuTx } from "@/lib/db";
 import { falhar } from "@/lib/erros";
 import { obterConfiguracao } from "@/modulos/configuracoes/servico";
-
-export type SistemaExterno = "liveops" | "orbit";
+import { estadoConexao, lerSistema, semSessao } from "./sessao";
 
 const COLUNA = { liveops: "senhaLiveops", orbit: "senhaOrbit" } as const;
 
@@ -16,8 +16,8 @@ export type DadosIntegracao = {
   liveopsRecursoId: string;
 };
 
-/** Dados para a tela: informa se há senha salva, sem o valor. */
-export async function obterIntegracao(db: DbOuTx) {
+/** Dados para a tela: informa se há senha salva e o estado das conexões, sem os valores. */
+export async function obterIntegracao(db: DbOuTx, agora = new Date()) {
   const c = await obterConfiguracao(db);
   return {
     email: c.emailIntegracao,
@@ -26,6 +26,8 @@ export async function obterIntegracao(db: DbOuTx) {
     liveopsUsuarioId: c.liveopsUsuarioId,
     liveopsRecursoId: c.liveopsRecursoId,
     temChave: temChave(),
+    conexaoLiveops: estadoConexao(c, "liveops", agora),
+    conexaoOrbit: estadoConexao(c, "orbit", agora),
   };
 }
 
@@ -37,31 +39,33 @@ function lerId(texto: string, campo: string): number | null {
   return n;
 }
 
-/** Senha em branco mantém a atual. */
+/** Senha em branco mantém a atual. Trocar o e-mail ou uma senha encerra a sessão correspondente. */
 export async function salvarIntegracao(db: DbOuTx, d: DadosIntegracao, usuarioId: number) {
   const email = d.email.trim();
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) falhar("E-mail inválido.");
+  const atual = await obterConfiguracao(db);
+  const trocouEmail = (email || null) !== atual.emailIntegracao;
   const data = {
     emailIntegracao: email || null,
     liveopsUsuarioId: lerId(d.liveopsUsuarioId, "Id do usuário no LiveOps"),
     liveopsRecursoId: lerId(d.liveopsRecursoId, "Id do recurso técnico no LiveOps"),
     ...(d.senhaLiveops ? { senhaLiveops: cifrar(d.senhaLiveops, COLUNA.liveops) } : {}),
     ...(d.senhaOrbit ? { senhaOrbit: cifrar(d.senhaOrbit, COLUNA.orbit) } : {}),
+    ...(trocouEmail || d.senhaLiveops ? semSessao("liveops") : {}),
+    ...(trocouEmail || d.senhaOrbit ? semSessao("orbit") : {}),
     updatedBy: usuarioId,
   };
-  await obterConfiguracao(db);
   await db.configuracao.update({ where: { id: 1 }, data });
 }
 
 export async function removerSenha(db: DbOuTx, sistema: string, usuarioId: number) {
-  if (sistema !== "liveops" && sistema !== "orbit") falhar("Sistema inválido.");
+  const s = lerSistema(sistema);
   await obterConfiguracao(db);
-  await db.configuracao.update({ where: { id: 1 }, data: { [COLUNA[sistema]]: null, updatedBy: usuarioId } });
+  await db.configuracao.update({ where: { id: 1 }, data: { [COLUNA[s]]: null, ...semSessao(s), updatedBy: usuarioId } });
 }
 
 /** E-mail e senha para login no LiveOps. */
-export async function credenciaisLiveops(db: DbOuTx) {
-  const c = await obterConfiguracao(db);
+export function credenciaisLiveops(c: Configuracao) {
   if (!c.emailIntegracao) falhar("Informe o e-mail da integração em Configurações.");
   if (!c.senhaLiveops) falhar("Informe a senha do LiveOps em Configurações.");
   return {
@@ -70,4 +74,11 @@ export async function credenciaisLiveops(db: DbOuTx) {
     usuarioId: c.liveopsUsuarioId,
     recursoId: c.liveopsRecursoId,
   };
+}
+
+/** E-mail e senha para login no portal Orbit. */
+export function credenciaisOrbit(c: Configuracao) {
+  if (!c.emailIntegracao) falhar("Informe o e-mail da integração em Configurações.");
+  if (!c.senhaOrbit) falhar("Informe a senha Orbit em Configurações.");
+  return { email: c.emailIntegracao, senha: decifrar(c.senhaOrbit, COLUNA.orbit) };
 }
