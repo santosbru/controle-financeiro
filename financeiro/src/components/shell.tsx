@@ -33,11 +33,13 @@ const SUBMENU_PESSOAL = [
 
 export function Shell({
   itens,
+  empresa,
   nome,
   sair,
   children,
 }: {
   itens: ItemMenu[];
+  empresa: string;
   nome: string;
   sair: () => Promise<void>;
   children: React.ReactNode;
@@ -118,8 +120,10 @@ export function Shell({
           <Button variant="ghost" size="icon" onClick={alternar} aria-label="Abrir ou recolher o menu">
             <Menu className="h-5 w-5" />
           </Button>
-          <div className="flex-1" />
-          <span className="hidden text-sm text-muted-foreground sm:inline">{nome}</span>
+          <div className="min-w-0 flex-1 text-right leading-tight">
+            <div className="truncate text-sm font-medium" title={empresa}>{empresa}</div>
+            <div className="truncate text-xs text-muted-foreground">{nome}</div>
+          </div>
           <BotaoTema />
           <Link href="/senha" title="Trocar senha" aria-label="Trocar senha" className="rounded-md p-2 hover:bg-muted">
             <KeyRound className="h-4 w-4" />

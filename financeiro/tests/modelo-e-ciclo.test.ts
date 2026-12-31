@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { dataDb } from "@/lib/datas";
 import { dec } from "@/lib/dinheiro";
-import { criarApontamento, editarApontamento, fecharMes, listarMes, mudarStatus } from "@/modulos/apontamentos/servico";
-import { salvarValorHora } from "@/modulos/configuracoes/servico";
+import { criarApontamento, editarApontamento } from "@/modulos/apontamentos/servico";
 import { obterPrincipal, saldoConta } from "@/modulos/financas-pj/contas";
-import { criarDespesaAvulsa, criarModelo, pagarDespesa } from "@/modulos/financas-pj/despesas";
-import { confirmarRecebimento, registrarNota } from "@/modulos/financas-pj/faturamento";
+import { criarDespesaAvulsa, criarModelo } from "@/modulos/financas-pj/despesas";
 import { painelPJ } from "@/modulos/financas-pj/extrato";
-import { criarCaixinha, transferirEntreContas, transferirParaPessoal } from "@/modulos/financas-pj/movimentos";
 import { criarLinha, definirValor, planilhaDoAno } from "@/modulos/financas-pessoais/servico";
+import { cicloCompleto } from "./ciclo";
 import { emSP, usarBanco } from "./helpers";
 
 const db = usarBanco();
@@ -52,26 +50,9 @@ describe("restrições do banco", () => {
 
 describe("ciclo completo", () => {
   it("apontamentos de março → fechamento → nota → recebimento em abril → despesa → caixinha → pessoal → Salário de abril", async () => {
-    const mar = { usuarioId: 1, agora: emSP("2027-03-31T18:00:00") };
-    await salvarValorHora(db, "100", 1);
-    await criarApontamento(db, { numeroChamado: "12345", data: dataDb(2027, 3, 1), inicio: "08:00", fim: "18:00", descricao: "Projeto" }, mar);
-    await criarApontamento(db, { numeroChamado: "12345", data: dataDb(2027, 3, 2), inicio: "08:00", fim: "13:00", descricao: "Projeto" }, mar);
-    for (const a of await listarMes(db, { ano: 2027, mes: 3 })) await mudarStatus(db, a.id, "OK", null, mar);
+    const { principal, reserva, fat, mar, abr } = await cicloCompleto(db);
 
-    const abr = { usuarioId: 1, agora: emSP("2027-04-26T10:00:00") };
-    const fat = await fecharMes(db, { ano: 2027, mes: 3 }, abr);
     expect(dec(fat.valor).toFixed(2)).toBe("1500.00");
-    await registrarNota(db, fat.id, { numero: "42", dataEmissao: dataDb(2027, 4, 3) }, abr);
-    await confirmarRecebimento(db, fat.id, dataDb(2027, 4, 15), abr);
-
-    const principal = await obterPrincipal(db);
-    const das = await criarDespesaAvulsa(db, { descricao: "DAS", categoriaId: null, valor: dec("90"), vencimento: dataDb(2027, 4, 20) }, abr);
-    await pagarDespesa(db, das.id, dataDb(2027, 4, 20), abr);
-    const reserva = await criarCaixinha(db, { nome: "Reserva" }, abr);
-    await transferirEntreContas(db, { origemId: principal.id, destinoId: reserva.id, valor: dec("300"), data: dataDb(2027, 4, 21) }, abr);
-    await transferirParaPessoal(db, { origemId: principal.id, valor: dec("1000"), data: dataDb(2027, 4, 22) }, abr);
-    await transferirParaPessoal(db, { origemId: reserva.id, valor: dec("100"), data: dataDb(2027, 4, 23) }, abr);
-
     expect((await saldoConta(db, principal.id)).toFixed(2)).toBe("110.00");
     expect((await saldoConta(db, reserva.id)).toFixed(2)).toBe("200.00");
     const p = await planilhaDoAno(db, 2027, abr);

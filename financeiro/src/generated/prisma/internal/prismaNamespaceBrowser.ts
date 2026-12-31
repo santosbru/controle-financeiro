@@ -17,8 +17,8 @@
 
 import * as runtime from "@prisma/client/runtime/index-browser"
 
-export type * from '../models'
-export type * from './prismaNamespace'
+export type * from '../models.ts'
+export type * from './prismaNamespace.ts'
 
 export const Decimal = runtime.Decimal
 
@@ -55,6 +55,7 @@ export const ModelName = {
   PermissaoModulo: 'PermissaoModulo',
   Sessao: 'Sessao',
   Configuracao: 'Configuracao',
+  VigenciaRegime: 'VigenciaRegime',
   Apontamento: 'Apontamento',
   Faturamento: 'Faturamento',
   NotaFiscal: 'NotaFiscal',
@@ -140,6 +141,20 @@ export const ConfiguracaoScalarFieldEnum = {
 } as const
 
 export type ConfiguracaoScalarFieldEnum = (typeof ConfiguracaoScalarFieldEnum)[keyof typeof ConfiguracaoScalarFieldEnum]
+
+
+export const VigenciaRegimeScalarFieldEnum = {
+  ano: 'ano',
+  mes: 'mes',
+  regime: 'regime',
+  salario: 'salario',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  createdBy: 'createdBy',
+  updatedBy: 'updatedBy'
+} as const
+
+export type VigenciaRegimeScalarFieldEnum = (typeof VigenciaRegimeScalarFieldEnum)[keyof typeof VigenciaRegimeScalarFieldEnum]
 
 
 export const ApontamentoScalarFieldEnum = {

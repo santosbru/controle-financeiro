@@ -1,7 +1,7 @@
 "use server";
 
 import { acao, int, intOuNull, txt } from "@/lib/acao";
-import { type AnoMes, lerData, nomeMes } from "@/lib/datas";
+import { lerData, lerMes, nomeMes } from "@/lib/datas";
 import { lerValor, lerValorPositivo } from "@/lib/dinheiro";
 import { falhar } from "@/lib/erros";
 import type { GrupoPessoal, TipoMovimentacaoContaPessoal } from "@/generated/prisma/enums";
@@ -30,18 +30,8 @@ import {
 const P = "financas-pessoais" as const;
 const mes = (fd: FormData) => ({ ano: int(fd, "ano"), mes: int(fd, "mes") });
 
-/** Lê "AAAA-MM" (input type=month); vazio devolve null. */
-function mesDoCampo(entrada: string, campo: string): AnoMes | null {
-  if (!entrada) return null;
-  const m = /^(\d{4})-(\d{2})$/.exec(entrada.trim());
-  if (!m) falhar(`${campo}: informe um mês válido.`);
-  const ano = Number(m[1]);
-  const mes = Number(m[2]);
-  if (!Number.isInteger(ano) || ano < 2000 || ano > 2100 || mes < 1 || mes > 12) {
-    falhar(`${campo}: informe um mês válido.`);
-  }
-  return { ano, mes };
-}
+/** Lê o mês de um campo; vazio devolve null. */
+const mesDoCampo = (entrada: string, campo: string) => (entrada ? lerMes(entrada, campo) : null);
 
 export const acaoValor = acao(P, async ({ db, ctx }, fd) => {
   const t = txt(fd, "valor");

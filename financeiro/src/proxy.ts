@@ -1,17 +1,18 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { COOKIE_SESSAO } from "@/modulos/auth/regras";
+import { COOKIE_GESTOR, COOKIE_SESSAO } from "@/modulos/auth/regras";
 
 /**
- * Checagem otimista: sem cookie de sessão, manda para o login.
+ * Checagem otimista: sem o cookie de sessão, manda para o login da empresa ou da gestão.
  * A validação real (banco) acontece nas páginas e nas ações.
  */
 export function proxy(req: NextRequest) {
-  if (!req.cookies.get(COOKIE_SESSAO)?.value) {
-    return NextResponse.redirect(new URL("/login", req.url));
+  const gestao = /^\/gestao(\/|$)/.test(req.nextUrl.pathname);
+  if (!req.cookies.get(gestao ? COOKIE_GESTOR : COOKIE_SESSAO)?.value) {
+    return NextResponse.redirect(new URL(gestao ? "/gestao/login" : "/login", req.url));
   }
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/((?!login|setup|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|ico|webp)$).*)"],
+  matcher: ["/((?!login|gestao/login|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|ico|webp)$).*)"],
 };

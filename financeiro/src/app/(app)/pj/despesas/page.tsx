@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import { FormAcao } from "@/components/form-acao";
 import { SeletorMes } from "@/components/seletor-mes";
 import { Badge, Button, Card, CardTitle, Input, Label, PageTitle, Table, Td, Th } from "@/components/ui";
-import { getDb } from "@/lib/db";
 import { compararMes, dataDb, dataIso, formatarData, hoje, hojeDb, lerAnoMes, mesDe, nomeMes } from "@/lib/datas";
 import { formatarBRL, formatarNumero, soma } from "@/lib/dinheiro";
-import { exigir } from "@/lib/sessao";
+import { exigir, getDb } from "@/lib/sessao";
 import { gerarDespesasDoMes, listarCategorias, listarDespesasDoMes } from "@/modulos/financas-pj/despesas";
 import {
   acaoCancelarDespesa,
@@ -28,7 +27,7 @@ export default async function Despesas({ searchParams }: PageProps<"/pj/despesas
   const agora = new Date();
   const atual = mesDe(hoje(agora));
   const m = lerAnoMes(sp.ano, sp.mes, atual);
-  const db = getDb();
+  const db = await getDb();
   // Ao abrir um mês (até o corrente), gera as ocorrências das despesas recorrentes, sem duplicar.
   if (compararMes(m, atual) <= 0) await gerarDespesasDoMes(db, m, { usuarioId: u.id, agora });
   const [lista, categorias] = await Promise.all([listarDespesasDoMes(db, m, agora), listarCategorias(db)]);

@@ -1,7 +1,7 @@
 import { FormAcao } from "@/components/form-acao";
 import { Aviso, Button, Card, CardTitle, Input, Label } from "@/components/ui";
-import { getDb } from "@/lib/db";
 import { formatarDataHora } from "@/lib/datas";
+import { getDb } from "@/lib/sessao";
 import { obterIntegracao } from "@/modulos/integracao/credenciais";
 import { acaoRemoverSenhaIntegracao, acaoSalvarIntegracao } from "../acoes";
 import { NOME_SISTEMA } from "@/modulos/integracao/conexao";
@@ -32,7 +32,7 @@ function RemoverSenha({ sistema, rotulo }: { sistema: string; rotulo: string }) 
 }
 
 export async function CartaoIntegracao() {
-  const c = await obterIntegracao(getDb());
+  const c = await obterIntegracao(await getDb());
   return (
     <Card>
       <CardTitle>Integração LiveOps e Portal</CardTitle>

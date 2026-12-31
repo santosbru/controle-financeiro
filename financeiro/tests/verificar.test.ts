@@ -12,7 +12,7 @@ import { EMAIL, SENHA } from "./liveops-falso";
 import { criarPortalFalso, lancamentoPortal, SENHA_ORBIT } from "./portal-falso";
 
 const sessao = vi.hoisted(() => ({ usuario: null as unknown }));
-vi.mock("@/lib/sessao", () => ({ getUsuario: async () => sessao.usuario }));
+vi.mock("@/lib/sessao", () => ({ getSessao: async () => ({ usuario: sessao.usuario, db }) }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ origin: "http://localhost", host: "localhost" }) }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 

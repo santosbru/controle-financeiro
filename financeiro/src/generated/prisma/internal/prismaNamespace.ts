@@ -16,10 +16,10 @@
  */
 
 import * as runtime from "@prisma/client/runtime/client"
-import type * as Prisma from "../models"
-import { type PrismaClient } from "./class"
+import type * as Prisma from "../models.ts"
+import { type PrismaClient } from "./class.ts"
 
-export type * from '../models'
+export type * from '../models.ts'
 
 export type DMMF = typeof runtime.DMMF
 
@@ -401,6 +401,7 @@ export const ModelName = {
   PermissaoModulo: 'PermissaoModulo',
   Sessao: 'Sessao',
   Configuracao: 'Configuracao',
+  VigenciaRegime: 'VigenciaRegime',
   Apontamento: 'Apontamento',
   Faturamento: 'Faturamento',
   NotaFiscal: 'NotaFiscal',
@@ -429,7 +430,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "usuario" | "permissaoModulo" | "sessao" | "configuracao" | "apontamento" | "faturamento" | "notaFiscal" | "conta" | "categoria" | "movimentacao" | "despesaModelo" | "despesa" | "linhaPessoal" | "valorMensalPessoal" | "receitaPessoalPJ" | "contaPessoal" | "movimentacaoContaPessoal"
+    modelProps: "usuario" | "permissaoModulo" | "sessao" | "configuracao" | "vigenciaRegime" | "apontamento" | "faturamento" | "notaFiscal" | "conta" | "categoria" | "movimentacao" | "despesaModelo" | "despesa" | "linhaPessoal" | "valorMensalPessoal" | "receitaPessoalPJ" | "contaPessoal" | "movimentacaoContaPessoal"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -726,6 +727,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.ConfiguracaoCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.ConfiguracaoCountAggregateOutputType> | number
+        }
+      }
+    }
+    VigenciaRegime: {
+      payload: Prisma.$VigenciaRegimePayload<ExtArgs>
+      fields: Prisma.VigenciaRegimeFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.VigenciaRegimeFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VigenciaRegimePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.VigenciaRegimeFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VigenciaRegimePayload>
+        }
+        findFirst: {
+          args: Prisma.VigenciaRegimeFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VigenciaRegimePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.VigenciaRegimeFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VigenciaRegimePayload>
+        }
+        findMany: {
+          args: Prisma.VigenciaRegimeFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VigenciaRegimePayload>[]
+        }
+        create: {
+          args: Prisma.VigenciaRegimeCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VigenciaRegimePayload>
+        }
+        createMany: {
+          args: Prisma.VigenciaRegimeCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.VigenciaRegimeCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VigenciaRegimePayload>[]
+        }
+        delete: {
+          args: Prisma.VigenciaRegimeDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VigenciaRegimePayload>
+        }
+        update: {
+          args: Prisma.VigenciaRegimeUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VigenciaRegimePayload>
+        }
+        deleteMany: {
+          args: Prisma.VigenciaRegimeDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.VigenciaRegimeUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.VigenciaRegimeUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VigenciaRegimePayload>[]
+        }
+        upsert: {
+          args: Prisma.VigenciaRegimeUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VigenciaRegimePayload>
+        }
+        aggregate: {
+          args: Prisma.VigenciaRegimeAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateVigenciaRegime>
+        }
+        groupBy: {
+          args: Prisma.VigenciaRegimeGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VigenciaRegimeGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.VigenciaRegimeCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VigenciaRegimeCountAggregateOutputType> | number
         }
       }
     }
@@ -1786,6 +1861,20 @@ export const ConfiguracaoScalarFieldEnum = {
 export type ConfiguracaoScalarFieldEnum = (typeof ConfiguracaoScalarFieldEnum)[keyof typeof ConfiguracaoScalarFieldEnum]
 
 
+export const VigenciaRegimeScalarFieldEnum = {
+  ano: 'ano',
+  mes: 'mes',
+  regime: 'regime',
+  salario: 'salario',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  createdBy: 'createdBy',
+  updatedBy: 'updatedBy'
+} as const
+
+export type VigenciaRegimeScalarFieldEnum = (typeof VigenciaRegimeScalarFieldEnum)[keyof typeof VigenciaRegimeScalarFieldEnum]
+
+
 export const ApontamentoScalarFieldEnum = {
   id: 'id',
   data: 'data',
@@ -2102,6 +2191,20 @@ export type ListDecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaMo
 
 
 /**
+ * Reference to a field of type 'Regime'
+ */
+export type EnumRegimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Regime'>
+    
+
+
+/**
+ * Reference to a field of type 'Regime[]'
+ */
+export type ListEnumRegimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Regime[]'>
+    
+
+
+/**
  * Reference to a field of type 'StatusApontamento'
  */
 export type EnumStatusApontamentoFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'StatusApontamento'>
@@ -2367,6 +2470,7 @@ export type GlobalOmitConfig = {
   permissaoModulo?: Prisma.PermissaoModuloOmit
   sessao?: Prisma.SessaoOmit
   configuracao?: Prisma.ConfiguracaoOmit
+  vigenciaRegime?: Prisma.VigenciaRegimeOmit
   apontamento?: Prisma.ApontamentoOmit
   faturamento?: Prisma.FaturamentoOmit
   notaFiscal?: Prisma.NotaFiscalOmit

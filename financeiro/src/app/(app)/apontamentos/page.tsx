@@ -3,11 +3,10 @@ import { Fragment } from "react";
 import { FormAcao } from "@/components/form-acao";
 import { SeletorMes } from "@/components/seletor-mes";
 import { Aviso, Badge, Button, Card, CardTitle, Input, Label, PageTitle, Select, Table, Td, Th } from "@/components/ui";
-import { getDb } from "@/lib/db";
 import { compararMes, dataDb, dataIso, formatarData, hoje, hojeDb, lerAnoMes, mesDe, nomeMes } from "@/lib/datas";
 import { formatarBRL } from "@/lib/dinheiro";
 import { formatarDuracao, formatarHora } from "@/lib/horas";
-import { exigir } from "@/lib/sessao";
+import { exigir, getDb } from "@/lib/sessao";
 import { cn } from "@/lib/utils";
 import { listarMes, resumoFechamento, STATUS_LABEL } from "@/modulos/apontamentos/servico";
 import { acaoCancelarFechamento, acaoCriar, acaoEditar, acaoExcluir, acaoFechar, acaoStatus } from "./acoes";
@@ -30,9 +29,10 @@ export default async function Apontamentos({ searchParams }: PageProps<"/apontam
   const u = await exigir("apontamentos");
   const sp = await searchParams;
   const m = lerAnoMes(sp.ano, sp.mes, mesDe(hoje()));
-  const db = getDb();
+  const db = await getDb();
   const [lista, r] = await Promise.all([listarMes(db, m), resumoFechamento(db, m)]);
   const bloqueado = r.fechado;
+  const clt = r.regime === "CLT";
   // Data sugerida: hoje no mês corrente; dia 1 ao lançar em mês anterior.
   const dataPadrao = compararMes(m, mesDe(hoje())) < 0 ? dataIso(dataDb(m.ano, m.mes, 1)) : dataIso(hojeDb());
 
@@ -54,7 +54,7 @@ export default async function Apontamentos({ searchParams }: PageProps<"/apontam
               </p>
               <p className="tabular text-xs text-muted-foreground">
                 {t.apontamentos} {t.apontamentos === 1 ? "apontamento" : "apontamentos"}
-                {s.chave === "OK" && " · entram no faturamento"}
+                {s.chave === "OK" && !clt && " · entram no faturamento"}
               </p>
             </Card>
           );
@@ -201,18 +201,25 @@ export default async function Apontamentos({ searchParams }: PageProps<"/apontam
       </Card>
 
       <Card>
-        <CardTitle>Fechamento de {nomeMes(m)}</CardTitle>
-        <div className="grid gap-1 text-sm">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <OcultarValores
-              valorHora={r.valorHora ? formatarBRL(r.valorHora) : "não definido"}
-              valor={r.valor ? formatarBRL(r.valor) : "—"}
-            />
+        <CardTitle>{clt ? "Horas OK por chamado em" : "Fechamento de"} {nomeMes(m)}</CardTitle>
+        {clt ? (
+          <p className="text-sm text-muted-foreground">
+            Mês CLT: as horas servem para controle, sem valor nem fechamento.
+            {r.porChamado.length === 0 && " Ainda não há horas OK."}
+          </p>
+        ) : (
+          <div className="grid gap-1 text-sm">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <OcultarValores
+                valorHora={r.valorHora ? formatarBRL(r.valorHora) : "não definido"}
+                valor={r.valor ? formatarBRL(r.valor) : "—"}
+              />
+            </div>
+            {r.comErro.length > 0 && (
+              <div className="text-muted-foreground">{r.comErro.length} apontamento(s) Com Erro não entram no faturamento.</div>
+            )}
           </div>
-          {r.comErro.length > 0 && (
-            <div className="text-muted-foreground">{r.comErro.length} apontamento(s) Com Erro não entram no faturamento.</div>
-          )}
-        </div>
+        )}
         {r.porChamado.length > 0 && (
           <div className="mt-3 overflow-x-auto">
             <Table>
@@ -235,7 +242,7 @@ export default async function Apontamentos({ searchParams }: PageProps<"/apontam
             </Table>
           </div>
         )}
-        {r.fechado ? (
+        {clt ? null : r.fechado ? (
           <FormAcao action={acaoCancelarFechamento} className="mt-3" confirmar="Cancelar o fechamento deste mês? O faturamento será apagado.">
             <input type="hidden" name="ano" value={m.ano} />
             <input type="hidden" name="mes" value={m.mes} />

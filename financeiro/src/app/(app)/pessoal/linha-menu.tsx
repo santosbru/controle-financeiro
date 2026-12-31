@@ -64,7 +64,7 @@ export function MenuLinha({
   if (l.sistema) {
     return (
       <span className="text-xs text-muted-foreground" title="Linha mantida pelo sistema">
-        PJ
+        Somente leitura
       </span>
     );
   }

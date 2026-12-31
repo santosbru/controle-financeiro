@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { FormAcao } from "@/components/form-acao";
 import { Badge, Button, Card, CardTitle, Input, Label, PageTitle } from "@/components/ui";
-import { getDb } from "@/lib/db";
 import { formatarBRL } from "@/lib/dinheiro";
-import { exigir } from "@/lib/sessao";
+import { exigir, getDb } from "@/lib/sessao";
 import { listarCaixinhas } from "@/modulos/financas-pj/movimentos";
 import { acaoCriarCaixinha, acaoEditarCaixinha, acaoExcluirCaixinha } from "../acoes";
 
@@ -11,7 +10,7 @@ export const metadata: Metadata = { title: "Caixinhas" };
 
 export default async function Caixinhas() {
   await exigir("financas-pj");
-  const lista = await listarCaixinhas(getDb());
+  const lista = await listarCaixinhas(await getDb());
   return (
     <div className="grid grid-cols-1 gap-4">
       <PageTitle>Caixinhas</PageTitle>

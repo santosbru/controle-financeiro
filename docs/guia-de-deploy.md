@@ -1,7 +1,7 @@
 # Guia de deploy — Sancho (financeiro PJ e pessoal)
 
 > Este guia descreve como instalar e manter a aplicação em uma máquina da
-> rede local, com os arquivos, serviços e variáveis de 30/12/2026. Itens
+> rede local, com os arquivos, serviços e variáveis de 31/12/2026. Itens
 > marcados como **sugestão** não vêm das decisões registradas e podem ser
 > ajustados.
 
@@ -15,7 +15,7 @@ A aplicação roda com **Docker Compose**, em três serviços:
 
 | Serviço  | O que faz | Exposição |
 |----------|-----------|-----------|
-| `app`    | Aplicação Next.js em modo produção. Aplica as migrações do banco ao iniciar. | Porta configurável (`APP_PORT`) na rede local |
+| `app`    | Aplicação Next.js em modo produção. Ao iniciar, aplica as migrações do cadastro central e de todas as empresas. | Porta configurável (`APP_PORT`) na rede local |
 | `db`     | PostgreSQL 17 com volume persistente. | **Sem porta publicada**; só o `app` e o `backup` acessam |
 | `backup` | Imagem do PostgreSQL que roda `pg_dump -Fc` uma vez por dia (padrão 02:00), guardando os últimos 30 arquivos. | Grava em uma pasta do host (`BACKUP_DIR`) |
 
@@ -25,6 +25,9 @@ A aplicação roda com **Docker Compose**, em três serviços:
 - Sem acesso pela internet. A integração opcional com o LiveOps e o portal
   Orbit precisa de **saída** HTTPS (porta 443) a partir do servidor.
 - Fuso da aplicação: `America/Sao_Paulo`.
+- Uma instalação atende várias empresas. Os dados de cada uma ficam em um
+  **schema próprio** do banco, como `id_santos_bnr_654321`, e o schema `public`
+  guarda só o cadastro delas.
 
 ```
 Navegadores (LAN) ──HTTP──> app :APP_PORT ──> db (rede interna do Compose)
@@ -84,6 +87,7 @@ financeiro/
 ├── scripts/
 │   ├── iniciar.sh           # migrações + servidor (dentro do container)
 │   ├── backup.sh            # backup diário e manual, com retenção
+│   ├── empresa.mjs          # criar empresas, converter e migrar o banco
 │   └── redefinir-senha.mjs  # redefinir senha de um usuário pelo terminal
 └── src/ ...                 # código da aplicação
 ```
@@ -175,9 +179,9 @@ conectar outra vez. Depois de editar o `.env`, rode
    docker compose up -d
    ```
 
-   Ao iniciar, o `app` aplica as migrações do banco automaticamente
-   (`prisma migrate deploy`). Se a migração falhar, o servidor não inicia
-   e o log mostra `ERRO: a migração falhou`.
+   Ao iniciar, o `app` aplica as migrações do banco automaticamente: primeiro
+   o cadastro central, depois cada empresa. Se uma falhar, o servidor não
+   inicia e o log mostra a empresa e o motivo.
 
 3. Confira se os três serviços estão rodando:
 
@@ -217,23 +221,54 @@ conectar outra vez. Depois de editar o `.env`, rode
    `PORTA` pelo valor de `APP_PORT` (por exemplo, `http://192.168.0.10:3000`
    com o valor padrão).
 
-7. **Configuração inicial:** no primeiro acesso aparece a tela para criar o
-   primeiro usuário, que é automaticamente o **administrador**. Depois de
-   criado, essa tela é desativada.
+   Aparece a tela **Entrar**, ainda sem nenhuma empresa cadastrada.
+
+7. **Crie a primeira empresa.** Troque o código e o nome do exemplo:
+
+   ```powershell
+   docker compose exec app node /app/scripts/empresa.mjs criar santos-bnr "Santos BNR"
+   ```
+
+   O comando pergunta o regime de trabalho (`PJ` ou `CLT`) e o nome, o usuário e
+   a senha do primeiro **administrador**. A senha não aparece na tela. O regime
+   pode ser mudado depois, em Configurações.
+
+   O **código** tem de 3 a 40 letras sem acento, números ou hífens. Ele é usado
+   em todo login e não muda depois; o nome pode ter até 80 caracteres.
+
+   Se preferir criar as empresas pela tela, crie antes o gestor (seção 5).
+
+8. Entre com o código da empresa, o usuário e a senha.
 
 ---
 
 ## 5. Pós-instalação
 
-Com o administrador logado, cadastre o básico antes do uso diário:
+**Gestor (opcional).** Com ele, outras empresas são criadas, renomeadas e
+desativadas pela tela, em `http://IP-DA-MAQUINA:PORTA/gestao`, sem usar o
+terminal. O gestor só é criado no servidor:
 
-- [ ] **Configurações:** valor da hora dos apontamentos e dia padrão de
-      vencimento das despesas pessoais.
+```powershell
+docker compose exec app node /app/scripts/empresa.mjs gestor USUARIO
+```
+
+O comando pede a senha sem mostrá-la. Repita-o para criar outros gestores. O uso
+da tela está no manual do usuário, seção 2.6.
+
+**Senha inicial.** Quem cria a empresa conhece a senha do primeiro
+administrador. Peça a ele que a troque no primeiro acesso, pelo ícone de chave
+no cabeçalho.
+
+Cada empresa tem os próprios cadastros. Com o administrador dela logado,
+cadastre o básico antes do uso diário. No regime CLT, pule os itens da PJ:
+
+- [ ] **Configurações:** regime de trabalho, com o valor da hora (PJ) ou o salário
+      (CLT), e dia padrão de vencimento das despesas pessoais.
 - [ ] **Categorias** da PJ (lista usada em receitas e despesas).
 - [ ] **Caixinhas** (ex.: FGTS, Décimo Terceiro, Reserva de Emergência).
 - [ ] **Despesas recorrentes** da PJ (valor, dia de vencimento,
       periodicidade, início).
-- [ ] **Usuários** (até quatro no total) e **módulos permitidos** para cada
+- [ ] **Usuários** (até quatro por empresa) e **módulos permitidos** para cada
       um.
 - [ ] **Integração LiveOps e Portal** (opcional; exige as variáveis da seção
       3.2): em Configurações, salve o e-mail, as senhas e os dois ids do
@@ -253,6 +288,7 @@ começam em zero, e o ciclo começa com o primeiro faturamento recebido.
 
 - O serviço `backup` roda `pg_dump -Fc` (formato custom, compactado) todo
   dia no horário de `BACKUP_TIME` (padrão 02:00).
+- Cada arquivo tem o cadastro central e os dados de **todas as empresas**.
 - Os arquivos vão para `BACKUP_DIR` no host.
 - São mantidos os últimos `BACKUP_RETENTION` arquivos (padrão 30); os mais
   antigos são apagados.
@@ -286,8 +322,9 @@ semana).
 
 ## 7. Restauração
 
-> A restauração **substitui** os dados atuais pelos do backup. Faça antes
-> um backup manual do estado atual.
+> Esta restauração **substitui** os dados de **todas as empresas** pelos do
+> backup. Para voltar só uma, use a seção 7.1. Faça antes um backup manual do
+> estado atual.
 
 1. Pare a aplicação (o banco continua rodando):
 
@@ -301,10 +338,19 @@ semana).
    docker compose cp "D:\backups\financeiro\financeiro_2026-12-09_020000.dump" db:/tmp/restore.dump
    ```
 
-3. Restaure:
+3. Recrie o banco vazio e restaure. O banco precisa estar vazio porque o
+   backup pode ter empresas e tabelas diferentes das atuais:
 
    ```powershell
-   docker compose exec db pg_restore -U financeiro -d financeiro --clean --if-exists /tmp/restore.dump
+   docker compose exec db dropdb -U financeiro --force financeiro
+   ```
+
+   ```powershell
+   docker compose exec db createdb -U financeiro financeiro
+   ```
+
+   ```powershell
+   docker compose exec db pg_restore -U financeiro -d financeiro /tmp/restore.dump
    ```
 
 4. Suba a aplicação de novo e confira os logs:
@@ -319,7 +365,65 @@ semana).
 
 5. Entre na aplicação e confira saldos e últimos lançamentos.
 
-### 7.1 Teste periódico de restauração
+### 7.1 Restaurar uma única empresa
+
+As outras empresas mantêm os dados atuais. O estado atual da empresa fica
+guardado em um schema chamado `anterior` até você conferir o resultado.
+
+1. Faça um backup manual (seção 6.3) e pare a aplicação:
+
+   ```powershell
+   docker compose stop app
+   ```
+
+2. Descubra o schema da empresa. O nome dele contém o código:
+
+   ```powershell
+   docker compose exec db psql -U financeiro -d financeiro -c "\dn"
+   ```
+
+3. Copie o arquivo de backup para dentro do container do banco:
+
+   ```powershell
+   docker compose cp "D:\backups\financeiro\financeiro_2026-12-09_020000.dump" db:/tmp/restore.dump
+   ```
+
+4. Guarde o schema atual, crie um vazio com o mesmo nome e restaure só ele.
+   Troque `id_santos_bnr_654321` pelo nome encontrado no passo 2:
+
+   ```powershell
+   docker compose exec db psql -U financeiro -d financeiro -c "ALTER SCHEMA id_santos_bnr_654321 RENAME TO anterior"
+   ```
+
+   ```powershell
+   docker compose exec db psql -U financeiro -d financeiro -c "CREATE SCHEMA id_santos_bnr_654321"
+   ```
+
+   ```powershell
+   docker compose exec db pg_restore -U financeiro -d financeiro --schema=id_santos_bnr_654321 /tmp/restore.dump
+   ```
+
+5. Suba a aplicação. Se o backup for de uma versão anterior, ela aplica as
+   migrações que faltam nessa empresa:
+
+   ```powershell
+   docker compose start app
+   ```
+
+6. Entre com o código da empresa e confira saldos e últimos lançamentos. Se
+   estiver certo, apague o estado anterior:
+
+   ```powershell
+   docker compose exec db psql -U financeiro -d financeiro -c "DROP SCHEMA anterior CASCADE"
+   ```
+
+   Para desistir, pare a aplicação, apague o schema restaurado com
+   `DROP SCHEMA ... CASCADE`, renomeie `anterior` de volta e suba a aplicação.
+
+> Um backup feito antes da conversão (seção 8.1) não tem schemas por empresa e
+> só serve para a restauração completa.
+
+### 7.2 Teste periódico de restauração
 
 Um backup que nunca foi restaurado não garante nada. **Sugestão:** uma vez
 por mês, restaure o backup mais recente em um banco temporário e confira
@@ -343,7 +447,7 @@ docker compose exec db pg_restore -U financeiro -d teste_restore /tmp/restore.du
 ```
 
 ```powershell
-docker compose exec db psql -U financeiro -d teste_restore -c "\dt"
+docker compose exec db psql -U financeiro -d teste_restore -c "\dt id_*.*"
 ```
 
 ```powershell
@@ -378,10 +482,76 @@ docker compose exec db dropdb -U financeiro teste_restore
    docker compose logs app
    ```
 
+   Cada empresa aparece com `em dia` ou `atualizado`. Se uma falhar, a
+   aplicação não inicia e o log mostra a empresa e o motivo. Corrija a causa e
+   rode `docker compose up -d` de novo: as empresas já atualizadas não mudam.
+
 **Rollback:** volte a cópia do código anterior, rode `docker compose build`
 e `docker compose up -d`, e restaure o backup feito no passo 1 (seção 7).
 As migrações não são desfeitas automaticamente; por isso o backup antes da
 atualização é obrigatório.
+
+---
+
+### 8.1 Converter uma instalação de uma empresa só
+
+Antes da separação por empresa, os dados ficavam direto no `public`. A nova
+versão não inicia em um banco assim: o log pede a conversão, e nada é alterado.
+
+O comando transforma os dados atuais na primeira empresa. Nada é copiado:
+registros, usuários e senhas continuam os mesmos, e todos os meses continuam PJ.
+Se algo falhar, o banco fica como estava, e repetir o comando em um banco já
+convertido não altera nada.
+
+**Ensaie antes em uma cópia.** Com a imagem nova já gerada (`docker compose
+build`) e o backup mais recente copiado para `db:/tmp/restore.dump`:
+
+```powershell
+docker compose exec db createdb -U financeiro ensaio
+```
+
+```powershell
+docker compose exec db pg_restore -U financeiro -d ensaio /tmp/restore.dump
+```
+
+```powershell
+docker compose run --rm app sh -c 'DATABASE_URL=${DATABASE_URL%/*}/ensaio node /app/scripts/empresa.mjs converter santos-bnr Ensaio'
+```
+
+```powershell
+docker compose exec db dropdb -U financeiro ensaio
+```
+
+**Converta o banco em uso:**
+
+1. Anote o saldo principal, o das caixinhas e o saldo acumulado pessoal.
+2. Pare a aplicação e faça um backup manual (seção 6.3). Confira que ele abre
+   (seção 7.2):
+
+   ```powershell
+   docker compose stop app
+   ```
+
+3. Atualize o código e gere a imagem (passos 2 a 4 da seção 8), sem subir a
+   aplicação ainda.
+4. Rode a conversão com o código e o nome da empresa:
+
+   ```powershell
+   docker compose run --rm app node /app/scripts/empresa.mjs converter santos-bnr "Santos BNR"
+   ```
+
+5. Suba a aplicação:
+
+   ```powershell
+   docker compose up -d
+   ```
+
+6. Entre com o código da empresa e o usuário e a senha de sempre. Confira os
+   saldos anotados **antes** de liberar o uso.
+
+**Volta:** pare a aplicação, volte a cópia do código anterior, restaure o backup
+do passo 2 pela seção 7 (que recria o banco vazio) e gere e suba a imagem
+anterior. O que foi gravado depois da conversão se perde.
 
 ---
 
@@ -396,6 +566,18 @@ atualização é obrigatório.
 | Logs da aplicação (acompanhando) | `docker compose logs -f app` |
 | Logs do backup | `docker compose logs backup` |
 | Espaço usado pelo Docker | `docker system df` |
+| Criar outra empresa, sem usar a gestão | `docker compose exec app node /app/scripts/empresa.mjs criar CODIGO "NOME"` |
+| Criar um gestor | `docker compose exec app node /app/scripts/empresa.mjs gestor USUARIO` |
+| Apagar uma empresa que ficou incompleta | `docker compose exec app node /app/scripts/empresa.mjs descartar CODIGO` |
+| Redefinir a senha de um usuário | `docker compose exec app node /app/scripts/redefinir-senha.mjs CODIGO USUARIO` |
+
+Os comandos que criam empresa ou gestor ou redefinem senha perguntam a senha em
+seguida, sem mostrá-la na tela.
+
+**Empresa incompleta:** se o servidor for desligado durante a criação de uma
+empresa, ela não aceita login e o código continua ocupado. Descarte-a e crie de
+novo, pela tela de gestão ou pelo comando. Uma empresa que já ficou disponível
+não pode ser descartada.
 
 **Iniciar junto com o Windows:** ative em Docker Desktop a opção de iniciar
 ao entrar no Windows. Os serviços usam `restart: unless-stopped`, então
@@ -448,6 +630,11 @@ gerar a imagem de novo.
 - O banco **não tem porta publicada** na rede; só os serviços do Compose
   acessam.
 - Senha forte e aleatória em `POSTGRES_PASSWORD`.
+- Cada empresa só acessa o próprio schema, definido pela sessão no servidor.
+  Essa separação é feita pela aplicação: **quem administra o servidor consegue
+  ler os dados de todas as empresas**, inclusive nos backups.
+- O **gestor** tem login e sessão próprios e vê só o cadastro das empresas. Ele
+  não é criado por página web nem redefine senhas de usuários.
 - Senhas dos usuários guardadas com hash (Argon2id), nunca em texto puro.
 - Sessão expira após **8 horas sem uso** e após **7 dias** no máximo. Trocar
   a própria senha encerra as outras sessões do usuário; redefinir a senha
@@ -473,14 +660,17 @@ gerar a imagem de novo.
 | Página não abre em outro computador | Firewall ou IP errado | Teste `http://localhost:PORTA` na própria máquina; revise a regra de firewall (seção 4) e o IP |
 | Depois de trocar a porta, usuários não conseguem abrir o sistema | Endereço antigo nos favoritos, ou firewall ainda liberando só a porta antiga | Confirme a porta com `docker compose ps` (coluna PORTS); avise o novo endereço e atualize a regra de firewall (seção 9.1) |
 | Log do `app` mostra erro de conexão com o banco | `DATABASE_URL` diferente das variáveis `POSTGRES_*`, ou `db` ainda iniciando | Confira usuário, senha e host `db` na `DATABASE_URL`; veja `docker compose logs db`; rode `docker compose restart app` |
-| Log do `app` mostra falha de migração | Migração incompatível com os dados | Não force. Restaure o backup anterior à atualização e volte a versão (seção 8) |
+| Log do `app` mostra "A migração falhou na empresa" | Migração incompatível com os dados dessa empresa | Corrija a causa mostrada no log e rode `docker compose up -d`. Se não souber corrigir, volte a versão e o backup (seção 8) |
+| Log do `app` mostra "Este banco é de uma versão anterior" | A instalação ainda não foi separada por empresa | Siga a seção 8.1 |
+| "Empresa, usuário ou senha inválidos" para todos | Código da empresa errado, ou empresa desativada ou incompleta | Confira o código e a situação da empresa em `/gestao` |
 | Log do `app` ou do `backup` mostra `set: Illegal option -` | Scripts com fim de linha do Windows, por um clone antigo ou por um editor | Salve `scripts/iniciar.sh` e `scripts/backup.sh` com fim de linha LF, rode `docker compose build` e depois `docker compose up -d --force-recreate` |
 | Nenhum arquivo novo em `BACKUP_DIR` | Pasta não montada ou sem permissão | Veja `docker compose logs backup`; confira se `BACKUP_DIR` existe e está compartilhada com o Docker Desktop |
 | "O LiveOps não respondeu" ou "O portal Orbit não respondeu" | Servidor sem internet, firewall, ou antivírus que intercepta HTTPS e troca o certificado | Teste o acesso a partir do servidor; se o antivírus inspeciona HTTPS, crie nele uma exceção para o endereço do LiveOps e o do portal |
 | "A CHAVE_CREDENCIAIS mudou" | Chave do `.env` diferente da usada para salvar as senhas | Volte a chave anterior ou informe as senhas de novo em Configurações e conecte outra vez |
 | "A conexão com o LiveOps expirou" ou "Conecte ao LiveOps" (ou o mesmo com o portal Orbit) | A conexão venceu ou ainda não foi feita | Em Configurações, clique em **Conectar** no sistema indicado e informe o código recebido por e-mail |
 | Usuário esqueceu a senha | — | O administrador redefine a senha pela gestão de usuários |
-| Administrador único esqueceu a senha | — | Redefina pelo terminal: `docker compose exec app node /app/scripts/redefinir-senha.mjs admin NOVA-SENHA` (troque `admin` pelo login). As sessões desse usuário são encerradas |
+| Administrador único esqueceu a senha | — | Redefina pelo terminal: `docker compose exec app node /app/scripts/redefinir-senha.mjs CODIGO USUARIO`. A senha nova é pedida em seguida, e as sessões desse usuário são encerradas |
+| Gestor esqueceu a senha | — | Crie outro gestor, com outro usuário (seção 5) |
 
 ---
 
@@ -492,9 +682,10 @@ Os arquivos reais estão na pasta `financeiro/`:
 |---|---|
 | `docker-compose.yml` | Serviços `db` (PostgreSQL 17, volume `db_data`, sem porta publicada, healthcheck), `app` (imagem do `Dockerfile`, porta `APP_PORT`) e `backup` (PostgreSQL 17 rodando `scripts/backup.sh`, pasta `BACKUP_DIR` montada em `/backups`). Todos com `restart: unless-stopped`. |
 | `Dockerfile` | Build do Next.js em modo `standalone`, Prisma CLI separado para as migrações e execução como usuário sem privilégios. |
-| `scripts/iniciar.sh` | Roda `prisma migrate deploy` e só então `node server.js`; se a migração falhar, sai com erro. |
+| `scripts/iniciar.sh` | Migra o cadastro central e todas as empresas e só então roda `node server.js`; se uma migração falhar ou o banco não estiver convertido, sai com erro. |
+| `scripts/empresa.mjs` | Cria e descarta empresas, converte uma instalação anterior e aplica as migrações. Sem argumentos, mostra o uso. |
 | `scripts/backup.sh` | Agenda diária em `BACKUP_TIME`, `pg_dump -Fc`, retenção de `BACKUP_RETENTION` arquivos; com o argumento `agora`, faz um backup imediato. |
-| `scripts/redefinir-senha.mjs` | Redefine a senha de um usuário e encerra as sessões dele. |
+| `scripts/redefinir-senha.mjs` | Redefine a senha de um usuário da empresa indicada e encerra as sessões dele. |
 | `.env.example` | Modelo do `.env` (seção 3.2). |
 
 ### 12.1 `.env.example`

@@ -1,26 +1,26 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { connection } from "next/server";
 import { FormAcao } from "@/components/form-acao";
 import { Button, Card, CardTitle, Input, Label } from "@/components/ui";
-import { getDb } from "@/lib/db";
-import { getUsuario } from "@/lib/sessao";
-import { existeUsuario } from "@/modulos/auth/servico";
+import { empresaLembrada, getSessao } from "@/lib/sessao";
 import { entrar } from "../acoes";
 
 export const metadata: Metadata = { title: "Entrar" };
 
 export default async function Login() {
-  await connection();
-  if (!(await existeUsuario(getDb()))) redirect("/setup");
-  if (await getUsuario()) redirect("/");
+  if (await getSessao()) redirect("/");
+  const empresa = await empresaLembrada();
   return (
     <Card>
       <CardTitle className="text-lg">Entrar</CardTitle>
       <FormAcao action={entrar}>
         <Label>
+          Empresa
+          <Input name="empresa" defaultValue={empresa} placeholder="Código da empresa" autoComplete="off" autoCapitalize="none" spellCheck={false} required autoFocus={!empresa} />
+        </Label>
+        <Label>
           Usuário
-          <Input name="usuario" autoComplete="username" required autoFocus />
+          <Input name="usuario" autoComplete="username" autoCapitalize="none" spellCheck={false} required autoFocus={!!empresa} />
         </Label>
         <Label>
           Senha

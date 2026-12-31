@@ -14,6 +14,16 @@ export class ErroAcesso extends Error {
   }
 }
 
+/** A operação só continua se o usuário confirmar, depois de ver o aviso e a lista. */
+export class ErroConfirmacao extends Error {
+  itens: string[];
+  constructor(aviso: string, itens: string[]) {
+    super(aviso);
+    this.name = "ErroConfirmacao";
+    this.itens = itens;
+  }
+}
+
 export function falhar(mensagem: string): never {
   throw new ErroNegocio(mensagem);
 }

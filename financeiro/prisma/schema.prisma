@@ -68,6 +68,26 @@ model Configuracao {
   updatedBy             Int?
 }
 
+enum Regime {
+  PJ
+  CLT
+}
+
+// Regime de trabalho a partir de um mês, até a próxima vigência. Sem nenhuma, o mês é PJ.
+model VigenciaRegime {
+  ano       Int
+  mes       Int
+  regime    Regime
+  // Salário mensal líquido do CLT; vazio até o administrador informar.
+  salario   Decimal? @db.Decimal(12, 2)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy Int?
+  updatedBy Int?
+
+  @@id([ano, mes])
+}
+
 // ---------------------------------------------------------------------------
 // Apontamentos e faturamento
 // ---------------------------------------------------------------------------

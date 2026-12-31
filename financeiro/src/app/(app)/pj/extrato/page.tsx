@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { Button, Card, Input, Label, PageTitle, Select, Table, Td, Th } from "@/components/ui";
-import { getDb } from "@/lib/db";
 import { formatarData, lerData } from "@/lib/datas";
 import { formatarBRL } from "@/lib/dinheiro";
-import { exigir } from "@/lib/sessao";
+import { exigir, getDb } from "@/lib/sessao";
 import type { TipoMovimentacao } from "@/generated/prisma/enums";
 import { listarCategorias } from "@/modulos/financas-pj/despesas";
 import { extrato, TIPO_LABEL } from "@/modulos/financas-pj/extrato";
@@ -23,7 +22,7 @@ export default async function Extrato({ searchParams }: PageProps<"/pj/extrato">
   await exigir("financas-pj");
   const sp = await searchParams;
   const f = { de: s(sp.de), ate: s(sp.ate), tipo: s(sp.tipo), categoria: s(sp.categoria), texto: s(sp.texto) };
-  const db = getDb();
+  const db = await getDb();
   const [e, categorias] = await Promise.all([
     extrato(db, {
       de: dataOuNull(f.de),

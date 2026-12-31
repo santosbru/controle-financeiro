@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SeletorAno } from "@/components/seletor-mes";
 import { Card, CardTitle, PageTitle } from "@/components/ui";
-import { getDb } from "@/lib/db";
 import { hoje, nomeMes } from "@/lib/datas";
 import { type Decimal, formatarBRL } from "@/lib/dinheiro";
-import { exigir } from "@/lib/sessao";
+import { exigir, getDb } from "@/lib/sessao";
 import { percentual, planilhaDoAno } from "@/modulos/financas-pessoais/servico";
 import { type Linha, type Planilha, TabelaAnual, Valor } from "./tabela-anual";
 
@@ -83,7 +82,7 @@ export default async function Pessoal({ searchParams }: PageProps<"/pessoal/plan
   const ano = Number.isInteger(anoNum) && anoNum >= 2000 && anoNum <= 2100 ? anoNum : h.ano;
   const mNum = Number(sp.m);
   const mesSel = Number.isInteger(mNum) && mNum >= 1 && mNum <= 12 ? mNum : h.mes;
-  const p = await planilhaDoAno(getDb(), ano, { usuarioId: u.id, agora });
+  const p = await planilhaDoAno(await getDb(), ano, { usuarioId: u.id, agora });
 
   return (
     // data-largo: o Shell amplia a largura máxima, para os 12 meses caberem em telas largas.

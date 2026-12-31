@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { FormAcao } from "@/components/form-acao";
 import { Badge, Button, Card, CardTitle, Input, Label, PageTitle } from "@/components/ui";
-import { getDb } from "@/lib/db";
-import { exigir } from "@/lib/sessao";
+import { exigir, getDb } from "@/lib/sessao";
 import { MAX_USUARIOS, MODULOS, SENHA_MINIMA } from "@/modulos/auth/regras";
 import { acaoAtualizarUsuario, acaoCriarUsuario, acaoRedefinirSenha } from "../acoes";
 
@@ -22,7 +21,8 @@ function Modulos({ marcados }: { marcados: string[] }) {
 
 export default async function Usuarios() {
   await exigir("admin");
-  const usuarios = await getDb().usuario.findMany({ orderBy: { id: "asc" }, include: { permissoes: true } });
+  const db = await getDb();
+  const usuarios = await db.usuario.findMany({ orderBy: { id: "asc" }, include: { permissoes: true } });
   return (
     <div className="grid grid-cols-1 gap-4">
       <PageTitle>Usuários</PageTitle>

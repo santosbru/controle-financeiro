@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Badge, Card, CardTitle, PageTitle } from "@/components/ui";
-import { getDb } from "@/lib/db";
 import { formatarData, nomeMes } from "@/lib/datas";
 import { formatarBRL } from "@/lib/dinheiro";
-import { exigir } from "@/lib/sessao";
+import { exigir, getDb } from "@/lib/sessao";
 import { painelPessoal } from "@/modulos/financas-pessoais/servico";
 
 export const metadata: Metadata = { title: "Painel" };
@@ -18,7 +17,7 @@ const STATUS = {
 export default async function PainelPessoal() {
   const u = await exigir("financas-pessoais");
   const agora = new Date();
-  const p = await painelPessoal(getDb(), { usuarioId: u.id, agora });
+  const p = await painelPessoal(await getDb(), { usuarioId: u.id, agora });
   const mes = nomeMes(p.mes);
   const contas = p.contas.filter((c) => c.ativa);
   const contasVisiveis = contas.slice(0, 5);

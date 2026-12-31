@@ -1,10 +1,11 @@
 import type { Db, DbOuTx } from "@/lib/db";
-import { compararDia, dataDb, diaDeDb, type AnoMes, hoje, ultimoDiaDoMes } from "@/lib/datas";
+import { compararDia, compararMes, dataDb, diaDeDb, type AnoMes, hoje, ultimoDiaDoMes } from "@/lib/datas";
 import { arred2, dec } from "@/lib/dinheiro";
 import { falhar } from "@/lib/erros";
 import { lerHora } from "@/lib/horas";
 import { StatusApontamento } from "@/generated/prisma/enums";
 import { obterConfiguracao } from "@/modulos/configuracoes/servico";
+import { listarVigencias, type Vigencia, vigenciaDoMes } from "@/modulos/regime/vigencias";
 
 export type Ctx = { usuarioId: number; agora: Date };
 
@@ -112,28 +113,28 @@ export async function listarMes(db: DbOuTx, m: AnoMes) {
   });
 }
 
-/** Meses anteriores a `m` que têm apontamentos e ainda estão abertos. */
-async function mesesAnterioresAbertos(db: DbOuTx, m: AnoMes): Promise<AnoMes[]> {
+/** Meses PJ que têm apontamentos e ainda estão abertos. Um mês CLT não é fechado. */
+export async function mesesAbertos(db: DbOuTx, vigencias: Vigencia[]): Promise<AnoMes[]> {
   const linhas = await db.$queryRawUnsafe<{ ano: number; mes: number }[]>(
     `SELECT DISTINCT EXTRACT(YEAR FROM a.data)::int AS ano, EXTRACT(MONTH FROM a.data)::int AS mes
        FROM "Apontamento" a
-      WHERE a.data < $1
-        AND NOT EXISTS (
+      WHERE NOT EXISTS (
           SELECT 1 FROM "Faturamento" f
            WHERE f.ano = EXTRACT(YEAR FROM a.data)::int AND f.mes = EXTRACT(MONTH FROM a.data)::int)
       ORDER BY 1, 2`,
-    dataDb(m.ano, m.mes, 1),
   );
-  return linhas;
+  return linhas.filter((m) => vigenciaDoMes(vigencias, m).regime === "PJ");
 }
 
-/** Dados para a conferência do fechamento. */
+/** Horas do mês e dados para a conferência do fechamento. Um mês CLT não tem valores. */
 export async function resumoFechamento(db: DbOuTx, m: AnoMes) {
-  const [aps, config, fechado, anterioresAbertos] = await Promise.all([
+  const vigencias = await listarVigencias(db);
+  const { regime } = vigenciaDoMes(vigencias, m);
+  const [aps, config, fechado, abertos] = await Promise.all([
     listarMes(db, m),
     obterConfiguracao(db),
     mesFechado(db, m),
-    mesesAnterioresAbertos(db, m),
+    mesesAbertos(db, vigencias),
   ]);
   const pendentes = aps.filter((a) => a.status === "PENDENTE" || a.status === "LANCADO");
   const ok = aps.filter((a) => a.status === "OK");
@@ -150,9 +151,10 @@ export async function resumoFechamento(db: DbOuTx, m: AnoMes) {
     porStatus[a.status].minutos += a.minutos;
     porStatus[a.status].apontamentos += 1;
   }
-  const valorHora = config.valorHora ? dec(config.valorHora) : null;
+  const valorHora = regime === "PJ" && config.valorHora ? dec(config.valorHora) : null;
   const valor = valorHora ? arred2(dec(minutos).times(valorHora).div(60)) : null;
   return {
+    regime,
     total: aps.length,
     pendentes,
     ok,
@@ -163,7 +165,7 @@ export async function resumoFechamento(db: DbOuTx, m: AnoMes) {
     valorHora,
     valor,
     fechado,
-    anterioresAbertos,
+    anterioresAbertos: abertos.filter((x) => compararMes(x, m) < 0),
   };
 }
 
@@ -186,13 +188,14 @@ function agruparPorChamado(apontamentos: { numeroChamado: string | null; minutos
 }
 
 /**
- * Fecha o mês: exige nenhum Pendente/Lançado, meses anteriores fechados e valor/hora definido.
+ * Fecha um mês PJ: exige nenhum Pendente/Lançado, meses PJ anteriores fechados e valor/hora definido.
  * Valor = minutos OK × valor/hora ÷ 60, arredondado uma vez (half-up, 2 casas).
  */
 export async function fecharMes(db: Db, m: AnoMes, ctx: Ctx) {
   return db.$transaction(async (tx) => {
     await tx.$executeRawUnsafe("SELECT pg_advisory_xact_lock(515151)");
     const r = await resumoFechamento(tx, m);
+    if (r.regime === "CLT") falhar("Este mês é CLT: ele não é fechado nem gera faturamento.");
     if (r.fechado) falhar("Este mês já está fechado.");
     if (r.total === 0) falhar("Não há apontamentos neste mês.");
     if (r.pendentes.length) {

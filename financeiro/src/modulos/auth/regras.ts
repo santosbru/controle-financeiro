@@ -1,3 +1,5 @@
+import type { Regime } from "../empresas/regras.ts";
+
 /** Módulos de domínio controlados por permissão. */
 export const MODULOS = [
   { id: "apontamentos", nome: "Apontamentos", href: "/apontamentos" },
@@ -17,6 +19,8 @@ export const LOGIN_MAX_FALHAS = 5;
 export const LOGIN_JANELA_MS = 15 * 60 * 1000;
 export const LOGIN_BLOQUEIO_MS = 15 * 60 * 1000;
 export const COOKIE_SESSAO = "sessao";
+export const COOKIE_EMPRESA = "empresa";
+export const COOKIE_GESTOR = "gestor";
 
 export type UsuarioSessao = {
   id: number;
@@ -24,12 +28,18 @@ export type UsuarioSessao = {
   usuario: string;
   admin: boolean;
   modulos: string[];
+  /** Regime da empresa no mês corrente. */
+  regime: Regime;
 };
 
-export function podeAcessar(u: Pick<UsuarioSessao, "admin" | "modulos">, modulo: ModuloId): boolean {
+type Acesso = Pick<UsuarioSessao, "admin" | "modulos" | "regime">;
+
+/** O administrador acessa todos os módulos. No regime CLT, Finanças PJ fica indisponível para todos. */
+export function podeAcessar(u: Acesso, modulo: ModuloId): boolean {
+  if (modulo === "financas-pj" && u.regime === "CLT") return false;
   return u.admin || u.modulos.includes(modulo);
 }
 
-export function modulosPermitidos(u: Pick<UsuarioSessao, "admin" | "modulos">) {
+export function modulosPermitidos(u: Acesso) {
   return MODULOS.filter((m) => podeAcessar(u, m.id));
 }

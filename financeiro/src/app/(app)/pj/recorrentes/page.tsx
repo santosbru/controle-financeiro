@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { FormAcao } from "@/components/form-acao";
 import { Badge, Button, Card, CardTitle, Input, Label, PageTitle, Select } from "@/components/ui";
-import { getDb } from "@/lib/db";
 import { dataIso, formatarData, hojeDb } from "@/lib/datas";
 import { formatarBRL, formatarNumero } from "@/lib/dinheiro";
-import { exigir } from "@/lib/sessao";
+import { exigir, getDb } from "@/lib/sessao";
 import { listarCategorias, listarModelos } from "@/modulos/financas-pj/despesas";
 import { acaoCriarModelo, acaoEditarModelo } from "../acoes";
 import { SelectCategoria } from "../comum";
@@ -57,7 +56,7 @@ function Campos({ m, categorias }: { m?: Modelo; categorias: Categorias }) {
 
 export default async function Recorrentes() {
   await exigir("financas-pj");
-  const db = getDb();
+  const db = await getDb();
   const [modelos, categorias] = await Promise.all([listarModelos(db), listarCategorias(db)]);
   return (
     <div className="grid grid-cols-1 gap-4">

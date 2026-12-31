@@ -1,5 +1,6 @@
 import { Clock, PiggyBank, Wallet } from "lucide-react";
 import Link from "next/link";
+import { AvisoSalario } from "@/components/aviso-salario";
 import { Aviso, Card, PageTitle } from "@/components/ui";
 import { exigir } from "@/lib/sessao";
 import { modulosPermitidos } from "@/modulos/auth/regras";
@@ -18,7 +19,13 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
   return (
     <div className="grid grid-cols-1 gap-4">
       <PageTitle>Olá, {u.nome}</PageTitle>
-      {sp.semAcesso && <Aviso tipo="erro">Você não tem permissão para acessar aquela página.</Aviso>}
+      {sp.semAcesso && (
+        <Aviso tipo="erro">
+          Você não tem permissão para acessar aquela página.
+          {u.regime === "CLT" && " No regime CLT, Finanças PJ fica indisponível para todos."}
+        </Aviso>
+      )}
+      <AvisoSalario />
       {modulos.length === 0 && <Aviso>Nenhum módulo liberado para o seu usuário. Fale com o administrador.</Aviso>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {modulos.map((m) => {

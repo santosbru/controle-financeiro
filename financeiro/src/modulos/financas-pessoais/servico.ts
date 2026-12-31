@@ -1,6 +1,7 @@
 import type { Db, DbOuTx } from "@/lib/db";
 import {
   type AnoMes,
+  chaveMes,
   compararDia,
   compararMes,
   dataDb,
@@ -16,6 +17,7 @@ import { type Decimal, dec, soma } from "@/lib/dinheiro";
 import { falhar } from "@/lib/erros";
 import type { GrupoPessoal } from "@/generated/prisma/enums";
 import { obterConfiguracao } from "@/modulos/configuracoes/servico";
+import { listarVigencias, type Vigencia, vigenciaDoMes } from "@/modulos/regime/vigencias";
 import { listarContasPessoais, totalNasContas } from "./contas";
 
 export type Ctx = { usuarioId: number; agora: Date };
@@ -115,7 +117,7 @@ export async function garantirLinhaSalario(db: DbOuTx) {
 
 async function linhaEditavel(db: DbOuTx, id: number) {
   const l = await db.linhaPessoal.findUniqueOrThrow({ where: { id } });
-  if (l.sistema) falhar("A linha Salário é mantida pelo sistema: o valor vem de Finanças PJ.");
+  if (l.sistema) falhar("A linha Salário é mantida pelo sistema: o valor vem de Finanças PJ ou, no CLT, do salário em Configurações.");
   return l;
 }
 
@@ -521,14 +523,32 @@ export type Celula = {
   doPadrao: boolean;
 };
 
+/**
+ * Valor da linha Salário em cada mês até `ate`: a soma das transferências da PJ e, em mês CLT, do salário
+ * vigente. O mapa usa a chave do mês e não tem os meses sem nenhum dos dois.
+ */
+async function salariosPorMes(db: DbOuTx, vigencias: Vigencia[], ate: AnoMes): Promise<Map<number, Decimal>> {
+  const pj = await db.receitaPessoalPJ.groupBy({
+    by: ["ano", "mes"],
+    where: { OR: [{ ano: { lt: ate.ano } }, { ano: ate.ano, mes: { lte: ate.mes } }] },
+    _sum: { valor: true },
+  });
+  const salarios = new Map(pj.map((p) => [chaveMes(p), dec(p._sum.valor)]));
+  for (let m: AnoMes | undefined = vigencias.find((v) => v.salario); m && compararMes(m, ate) <= 0; m = somarMeses(m, 1)) {
+    const { salario } = vigenciaDoMes(vigencias, m);
+    if (salario) salarios.set(chaveMes(m), dec(salarios.get(chaveMes(m))).plus(salario));
+  }
+  return salarios;
+}
+
 /** Soma de resultados (receitas − despesas) de todos os meses antes do ano: o saldo inicial do ano. */
-async function saldoAnterior(db: DbOuTx, ano: number): Promise<Decimal> {
+async function saldoAnterior(db: DbOuTx, ano: number, salarios: Map<number, Decimal>): Promise<Decimal> {
   const valores = await db.valorMensalPessoal.findMany({
     where: { ano: { lt: ano }, linha: { sistema: null } },
     select: { valor: true, linha: { select: { grupo: true } } },
   });
-  const pj = await db.receitaPessoalPJ.aggregate({ where: { ano: { lt: ano } }, _sum: { valor: true } });
-  let saldo = dec(pj._sum.valor);
+  const janeiro = chaveMes({ ano, mes: 1 });
+  let saldo = soma([...salarios].filter(([mes]) => mes < janeiro).map(([, valor]) => valor));
   for (const v of valores) saldo = v.linha.grupo === "RECEITA" ? saldo.plus(dec(v.valor)) : saldo.minus(dec(v.valor));
   return saldo;
 }
@@ -537,21 +557,22 @@ async function saldoAnterior(db: DbOuTx, ano: number): Promise<Decimal> {
 export async function planilhaDoAno(db: DbOuTx, ano: number, ctx: Ctx) {
   await garantirLinhaSalario(db);
   await completarCompromissos(db, ano, ctx);
-  const [linhas, valores, pj, config] = await Promise.all([
+  const vigencias = await listarVigencias(db);
+  const [linhas, valores, salarios, config] = await Promise.all([
     db.linhaPessoal.findMany({ orderBy: [{ ordem: "asc" }, { id: "asc" }] }),
     db.valorMensalPessoal.findMany({ where: { ano } }),
-    db.receitaPessoalPJ.groupBy({ by: ["mes"], where: { ano }, _sum: { valor: true } }),
+    salariosPorMes(db, vigencias, { ano, mes: 12 }),
     obterConfiguracao(db),
   ]);
   const hojeDia = hoje(ctx.agora);
   const valorDe = new Map(valores.map((v) => [`${v.linhaId}-${v.mes}`, v]));
-  const salarioMes = new Map(pj.map((p) => [p.mes, dec(p._sum.valor)]));
+  const regimes = MESES.map((mes) => vigenciaDoMes(vigencias, { ano, mes }).regime);
 
   const montar = (l: (typeof linhas)[number]) => {
     const celulas: Celula[] = MESES.map((mes) => {
       const m = { ano, mes };
       if (l.sistema === SISTEMA_SALARIO) {
-        const v = salarioMes.get(mes) ?? null;
+        const v = salarios.get(chaveMes(m)) ?? null;
         return { valor: v, pago: false, pagoEm: null, vencido: false, vencimento: null, editavel: false, visivel: true, doPadrao: false };
       }
       const v = valorDe.get(`${l.id}-${mes}`);
@@ -569,7 +590,9 @@ export async function planilhaDoAno(db: DbOuTx, ano: number, ctx: Ctx) {
         doPadrao: v?.doPadrao ?? false,
       };
     });
-    return { ...l, celulas, totalAno: soma(celulas.map((c) => c.valor ?? 0)) };
+    // Salário: a origem mostrada é o regime dos meses do ano (ex.: "PJ e CLT").
+    const tipoOrigem = l.sistema ? [...new Set(regimes)].join(" e ") : l.tipoOrigem;
+    return { ...l, tipoOrigem, celulas, totalAno: soma(celulas.map((c) => c.valor ?? 0)) };
   };
 
   // Só entram no ano as linhas que aparecem em algum mês dele.
@@ -580,12 +603,13 @@ export async function planilhaDoAno(db: DbOuTx, ano: number, ctx: Ctx) {
   const totalDespesas = MESES.map((_, i) => soma(despesas.map((l) => l.celulas[i].valor ?? 0)));
   const totalReceitas = MESES.map((_, i) => soma(receitas.map((l) => l.celulas[i].valor ?? 0)));
   const resultado = MESES.map((_, i) => totalReceitas[i].minus(totalDespesas[i]));
-  const inicial = await saldoAnterior(db, ano);
+  const inicial = await saldoAnterior(db, ano, salarios);
   let acc = inicial;
   const saldoAcumulado = resultado.map((r) => (acc = acc.plus(r)));
 
   return {
     ano,
+    regimes,
     despesas,
     receitas,
     totalDespesas,
@@ -707,7 +731,7 @@ export async function mesDoAno(db: DbOuTx, m: AnoMes, ctx: Ctx): Promise<MesDoAn
       id: l.id,
       grupo,
       descricao: l.descricao,
-      tipoOrigem: l.tipoOrigem,
+      tipoOrigem: l.sistema ? p.regimes[i] : l.tipoOrigem,
       diaVencimento: l.diaVencimento,
       sistema: l.sistema,
       encerradaAno: l.encerradaAno,
@@ -791,10 +815,8 @@ export async function compromissosPessoais(db: DbOuTx, ctx: Ctx): Promise<Compro
     if (lista) lista.push(v);
     else porLinha.set(v.linhaId, [v]);
   }
-  const temSalario = linhas.some((l) => l.sistema === SISTEMA_SALARIO);
-  const pj = temSalario
-    ? await db.receitaPessoalPJ.aggregate({ where: { ano: mesAtual.ano, mes: mesAtual.mes }, _sum: { valor: true } })
-    : null;
+  const vigencias = await listarVigencias(db);
+  const salarios = await salariosPorMes(db, vigencias, mesAtual);
 
   const montar = (l: (typeof linhas)[number]): Compromisso => {
     const inicio = inicioDoCompromisso(l);
@@ -806,9 +828,7 @@ export async function compromissosPessoais(db: DbOuTx, ctx: Ctx): Promise<Compro
     const encerrada = l.encerradaAno != null;
     const valorMesAtual =
       l.sistema === SISTEMA_SALARIO
-        ? pj && pj._sum.valor != null
-          ? dec(pj._sum.valor)
-          : null
+        ? (salarios.get(chaveMes(mesAtual)) ?? null)
         : (vals.find((v) => v.ano === mesAtual.ano && v.mes === mesAtual.mes)?.valor ?? null);
     const situacao: SituacaoCompromisso = l.sistema
       ? "SISTEMA"
@@ -820,7 +840,7 @@ export async function compromissosPessoais(db: DbOuTx, ctx: Ctx): Promise<Compro
     return {
       linhaId: l.id,
       grupo: l.grupo,
-      tipoOrigem: l.tipoOrigem,
+      tipoOrigem: l.sistema ? vigenciaDoMes(vigencias, mesAtual).regime : l.tipoOrigem,
       descricao: l.descricao,
       diaVencimento: l.diaVencimento,
       sistema: l.sistema,

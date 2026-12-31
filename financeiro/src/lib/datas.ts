@@ -82,6 +82,19 @@ export function lerData(texto: string | null | undefined, campo = "Data"): Date 
   return dataDb(ano, mes, dia);
 }
 
+/** Lê "AAAA-MM" (input type=month). */
+export function lerMes(texto: string | null | undefined, campo = "Mês"): AnoMes {
+  const m = /^(\d{4})-(\d{2})$/.exec((texto ?? "").trim());
+  const [ano, mes] = [Number(m?.[1]), Number(m?.[2])];
+  if (!(ano >= 2000 && ano <= 2100 && mes >= 1 && mes <= 12)) falhar(`${campo}: informe um mês válido.`);
+  return { ano, mes };
+}
+
+/** Mês -> "AAAA-MM". */
+export function mesIso({ ano, mes }: AnoMes): string {
+  return `${ano}-${String(mes).padStart(2, "0")}`;
+}
+
 /** Date (DATE do banco) -> "AAAA-MM-DD". */
 export function dataIso(d: Date): string {
   return d.toISOString().slice(0, 10);

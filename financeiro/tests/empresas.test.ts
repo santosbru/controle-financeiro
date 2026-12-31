@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { gerarSchema, schemaValido, validarCodigo } from "@/modulos/empresas/regras";
-import { validarNovoCodigo } from "@/modulos/empresas/servico";
 import { usarCentral } from "./helpers";
 
 const central = usarCentral();
@@ -65,15 +64,6 @@ describe("nome do schema", () => {
 });
 
 describe("cadastro central", () => {
-  it("recusa código em uso, qualquer que seja a situação da empresa", async () => {
-    for (const situacao of ["CRIANDO", "ATIVA", "INATIVA"] as const) {
-      const codigo = `empresa-${situacao.toLowerCase()}`;
-      await central.empresa.create({ data: { codigo, nome: "Empresa", schema: gerarSchema(codigo), situacao } });
-      await expect(validarNovoCodigo(central, codigo.toUpperCase())).rejects.toThrow(/já está em uso/);
-    }
-    expect(await validarNovoCodigo(central, "Outra-Empresa")).toBe("outra-empresa");
-  });
-
   it("o banco impede código e schema repetidos, e a empresa nasce incompleta", async () => {
     const dados = { codigo: "santos-bnr", nome: "Santos BNR", schema: "id_santos_bnr_654321" };
     expect((await central.empresa.create({ data: dados })).situacao).toBe("CRIANDO");

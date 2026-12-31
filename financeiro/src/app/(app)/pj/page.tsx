@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, CardTitle, PageTitle } from "@/components/ui";
-import { getDb } from "@/lib/db";
 import { formatarData, hoje, mesDe, nomeMes } from "@/lib/datas";
 import { formatarBRL, soma } from "@/lib/dinheiro";
-import { exigir } from "@/lib/sessao";
+import { exigir, getDb } from "@/lib/sessao";
 import { listarDespesasDoMes } from "@/modulos/financas-pj/despesas";
 import { painelPJ } from "@/modulos/financas-pj/extrato";
 import { listarFaturamentos } from "@/modulos/financas-pj/faturamento";
@@ -13,7 +12,7 @@ export const metadata: Metadata = { title: "Finanças PJ" };
 
 export default async function PainelPJ() {
   await exigir("financas-pj");
-  const db = getDb();
+  const db = await getDb();
   const agora = new Date();
   const [p, fats, despesas] = await Promise.all([
     painelPJ(db, agora),

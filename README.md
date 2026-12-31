@@ -5,8 +5,9 @@
 *Você sonha, Sancho faz as contas.*
 
 O Sancho é uma aplicação web privada para quem presta serviço por hora como
-PJ. Ele registra as horas trabalhadas, controla o dinheiro da empresa e
-acompanha as finanças pessoais no mesmo lugar. Roda na rede local, com Docker.
+PJ ou recebe um salário CLT. Ele registra as horas trabalhadas, controla o
+dinheiro da empresa e acompanha as finanças pessoais no mesmo lugar. Roda na rede
+local, com Docker.
 
 ```
 Horas do mês → Fechamento → Nota fiscal → Pagamento do cliente
@@ -23,7 +24,10 @@ Horas do mês → Fechamento → Nota fiscal → Pagamento do cliente
 
 Além dos módulos:
 
-- até quatro usuários, com acesso liberado por módulo;
+- várias empresas na mesma instalação, com dados separados e até quatro usuários
+  cada, com acesso liberado por módulo;
+- regime PJ ou CLT em cada mês: no CLT, o salário fixo entra direto nas finanças
+  pessoais, e Finanças PJ fica indisponível;
 - integração opcional com o LiveOps e o portal Orbit, para registrar as horas
   e verificar a aprovação;
 - tema claro e escuro, com telas adaptadas ao celular;
@@ -46,21 +50,30 @@ docker compose build
 docker compose up -d
 ```
 
-Abra `http://IP-DA-MAQUINA:3000`. No primeiro acesso, a aplicação pede para
-criar o usuário administrador.
+Crie a primeira empresa. O comando pergunta o regime de trabalho (PJ ou CLT) e o
+nome, o usuário e a senha do administrador dela:
+
+```bash
+docker compose exec app node /app/scripts/empresa.mjs criar minha-empresa "Minha Empresa"
+```
+
+Abra `http://IP-DA-MAQUINA:3000` e entre com o código da empresa
+(`minha-empresa`), o usuário e a senha.
 
 > **Use só na rede local.** A aplicação responde em HTTP, sem HTTPS, e não deve
 > ser publicada na internet.
 
 O [guia de deploy](docs/guia-de-deploy.md) explica o firewall, o backup, a
-restauração, a atualização e a solução de problemas.
+restauração, a atualização e a solução de problemas. Se a sua instalação é
+anterior à separação por empresa, converta os dados pela seção 8.1 dele.
 
 ## Desenvolvimento
 
 Você precisa do Node.js 24 e do Docker, usado só para o banco. Rode os
 comandos na pasta `financeiro/`. Sem Docker, crie dois bancos em um
 PostgreSQL 17 instalado, um para desenvolvimento e outro para testes, pule o
-`npm run db:dev` e ajuste os endereços abaixo.
+`npm run db:dev` e ajuste os endereços abaixo. O usuário desses endereços precisa
+ser o dono dos dois bancos, porque a aplicação cria um schema para cada empresa.
 
 1. Instale as dependências e suba o banco local:
 
@@ -76,12 +89,26 @@ PostgreSQL 17 instalado, um para desenvolvimento e outro para testes, pule o
    TZ=America/Sao_Paulo
    ```
 
-3. Aplique as migrações e inicie a aplicação em `http://localhost:3000`:
+3. Aplique as migrações, crie uma empresa e inicie a aplicação em
+   `http://localhost:3000`:
 
    ```bash
-   npx prisma migrate deploy
+   npm run empresa -- migrar
+   npm run empresa -- criar teste "Empresa de teste"
    npm run dev
    ```
+
+   O comando `migrar` atualiza o cadastro central e todas as empresas. Rode-o de
+   novo sempre que houver uma migração nova.
+
+### Migrações
+
+O banco tem dois modelos: `prisma/schema.prisma`, com as tabelas de cada
+empresa, e `prisma/central/schema.prisma`, com o cadastro das empresas.
+
+O Prisma executa os comandos de uma migração um a um, sem transação. Para uma
+falha não deixar o schema pela metade, escreva o SQL de cada migração nova em um
+único bloco `DO $$ BEGIN ... END $$;`. Um teste confere essa regra.
 
 ### Testes
 
@@ -113,7 +140,7 @@ domínio.
 ```
 financeiro/            aplicação
 ├── prisma/            schema e migrações do banco
-├── scripts/           início do container, backup e redefinição de senha
+├── scripts/           início do container, empresas, backup e redefinição de senha
 ├── src/app/           telas e Server Actions
 ├── src/components/    componentes de interface
 ├── src/lib/           datas, dinheiro, sessão e cifragem

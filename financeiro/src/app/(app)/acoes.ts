@@ -2,29 +2,31 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { acao, txt } from "@/lib/acao";
-import { lerValor } from "@/lib/dinheiro";
+import { acao, senhaBruta, txt } from "@/lib/acao";
+import { lerMes, nomeMes } from "@/lib/datas";
+import { formatarBRL, lerValorPositivo } from "@/lib/dinheiro";
 import { falhar } from "@/lib/erros";
-import { encerrarSessaoAtual, tokenAtual } from "@/lib/sessao";
+import { encerrarSessaoAtual } from "@/lib/sessao";
+import { validarSenha } from "@/modulos/auth/credenciais";
 import {
   atualizarUsuario,
   criarUsuario,
   redefinirSenha,
   trocarSenha,
-  validarSenha,
 } from "@/modulos/auth/servico";
 import { salvarDiaVencimentoPadrao, salvarValorHora } from "@/modulos/configuracoes/servico";
 import { conectar, confirmarCodigo, NOME_SISTEMA } from "@/modulos/integracao/conexao";
 import { removerSenha, salvarIntegracao } from "@/modulos/integracao/credenciais";
 import { desconectar, lerSistema } from "@/modulos/integracao/sessao";
+import { definirRegime, removerMudanca } from "@/modulos/regime/mudanca";
 
 export async function sair() {
   await encerrarSessaoAtual();
   redirect("/login");
 }
 
-export const acaoTrocarSenha = acao("login", async ({ db, u }, fd) => {
-  await trocarSenha(db, u.id, { atual: txt(fd, "atual"), nova: txt(fd, "nova"), confirmacao: txt(fd, "confirmacao") }, await tokenAtual());
+export const acaoTrocarSenha = acao("login", async ({ db, u, token }, fd) => {
+  await trocarSenha(db, u.id, { atual: txt(fd, "atual"), nova: txt(fd, "nova"), confirmacao: txt(fd, "confirmacao") }, token);
   return "Senha alterada. As outras sessões foram encerradas.";
 });
 
@@ -50,18 +52,30 @@ export const acaoRedefinirSenha = acao("admin", async ({ db }, fd) => {
   return "Senha redefinida. As sessões do usuário foram encerradas.";
 });
 
-export const acaoSalvarConfiguracoes = acao("admin", async ({ db, u }, fd) => {
-  lerValor(txt(fd, "valorHora"), "Valor da hora");
-  await salvarValorHora(db, txt(fd, "valorHora"), u.id);
-  await salvarDiaVencimentoPadrao(db, txt(fd, "diaVencimentoPadrao"), u.id);
-  return "Configurações salvas.";
+/** O mês de início só vem quando o regime ou o salário muda; sem ele, a empresa é PJ e salva o valor da hora. */
+export const acaoSalvarRegime = acao("admin", async ({ db, ctx }, fd) => {
+  const [regime, salario, valorHora] = [txt(fd, "regime"), txt(fd, "salario"), txt(fd, "valorHora")];
+  if (regime !== "CLT") lerValorPositivo(valorHora, "Valor da hora");
+  let aviso = "Valor da hora salvo.";
+  if (regime === "CLT" || fd.has("inicio")) {
+    const inicio = lerMes(txt(fd, "inicio"), "A partir de");
+    const proxima = await definirRegime(db, { regime, salario, inicio, confirmado: fd.has("confirmado") }, ctx);
+    const qual = regime === "CLT" ? `CLT com salário de ${formatarBRL(lerValorPositivo(salario))}` : "PJ";
+    aviso = `${qual} a partir de ${nomeMes(inicio)}${proxima ? `, até a mudança de ${nomeMes(proxima)}` : ""}.`;
+  }
+  if (regime !== "CLT") await salvarValorHora(db, valorHora, ctx.usuarioId);
+  return aviso;
 });
 
-/** Senha como foi digitada (sem aparar espaços). */
-const senhaBruta = (fd: FormData, nome: string) => {
-  const v = fd.get(nome);
-  return typeof v === "string" ? v : "";
-};
+export const acaoRemoverMudanca = acao("admin", async ({ db, ctx }, fd) => {
+  await removerMudanca(db, { inicio: lerMes(txt(fd, "inicio")), confirmado: fd.has("confirmado") }, ctx);
+  return "Mudança removida.";
+});
+
+export const acaoSalvarVencimento = acao("admin", async ({ db, u }, fd) => {
+  await salvarDiaVencimentoPadrao(db, txt(fd, "diaVencimentoPadrao"), u.id);
+  return "Dia padrão salvo.";
+});
 
 export const acaoSalvarIntegracao = acao("admin", async ({ db, u }, fd) => {
   await salvarIntegracao(

@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { FormAcao } from "@/components/form-acao";
 import { Button, Card, CardTitle, Input, PageTitle } from "@/components/ui";
-import { getDb } from "@/lib/db";
-import { exigir } from "@/lib/sessao";
+import { exigir, getDb } from "@/lib/sessao";
 import { listarCategorias } from "@/modulos/financas-pj/despesas";
 import { acaoCriarCategoria, acaoEditarCategoria } from "../acoes";
 
@@ -10,7 +9,7 @@ export const metadata: Metadata = { title: "Categorias" };
 
 export default async function Categorias() {
   await exigir("financas-pj");
-  const lista = await listarCategorias(getDb());
+  const lista = await listarCategorias(await getDb());
   return (
     <div className="grid max-w-xl grid-cols-1 gap-4">
       <PageTitle>Categorias da PJ</PageTitle>

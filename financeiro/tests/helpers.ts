@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach } from "vitest";
+import { afterAll, beforeAll, beforeEach, expect } from "vitest";
 import { clienteDaEmpresa, type Db } from "@/lib/db";
 import { getDbCentral } from "@/lib/db-central";
 import { migrarEmpresa, OUTRO_SCHEMA, SCHEMA_TESTE } from "./banco";
@@ -39,6 +39,17 @@ export function usarCentral() {
   const central = getDbCentral();
   limparSempre(central, "public");
   return central;
+}
+
+/** Todas as linhas de todas as tabelas de uma empresa, em uma consulta só, para comparar antes e depois. */
+export async function retrato(db: Db) {
+  const tabelas = await db.$queryRawUnsafe<{ t: string }[]>(
+    `SELECT tablename AS t FROM pg_tables WHERE schemaname = current_schema() AND tablename <> '_prisma_migrations' ORDER BY 1`,
+  );
+  expect(tabelas.length).toBeGreaterThan(15);
+  return db.$queryRawUnsafe(
+    tabelas.map(({ t }) => `SELECT '${t}' AS tabela, jsonb_agg(l ORDER BY l::text) AS linhas FROM "${t}" l`).join(" UNION ALL "),
+  );
 }
 
 /** Instante correspondente a um horário em São Paulo (UTC-3, sem horário de verão). */

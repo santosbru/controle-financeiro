@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import { FormAcao } from "@/components/form-acao";
 import { SeletorMes } from "@/components/seletor-mes";
 import { Button, Card, CardTitle, Input, Label, PageTitle, Select, Table, Td, Th } from "@/components/ui";
-import { getDb } from "@/lib/db";
 import { dataIso, formatarData, hoje, hojeDb, lerAnoMes, mesDe, mesmoMes, nomeMes } from "@/lib/datas";
 import { dec, formatarBRL, formatarNumero } from "@/lib/dinheiro";
-import { exigir } from "@/lib/sessao";
+import { exigir, getDb } from "@/lib/sessao";
 import { obterPrincipal, saldosPorConta } from "@/modulos/financas-pj/contas";
 import { listarCategorias } from "@/modulos/financas-pj/despesas";
 import { listarLancamentosDoMes, TIPO_LABEL } from "@/modulos/financas-pj/extrato";
@@ -20,7 +19,7 @@ export default async function Movimentacoes({ searchParams }: PageProps<"/pj/mov
   const agora = new Date();
   const atual = mesDe(hoje(agora));
   const m = lerAnoMes(sp.ano, sp.mes, atual);
-  const db = getDb();
+  const db = await getDb();
   await obterPrincipal(db);
   const [grupos, categorias, contas, saldos] = await Promise.all([
     listarLancamentosDoMes(db, m),

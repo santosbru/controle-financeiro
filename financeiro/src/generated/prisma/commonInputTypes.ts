@@ -10,8 +10,8 @@
  */
 
 import type * as runtime from "@prisma/client/runtime/client"
-import * as $Enums from "./enums"
-import type * as Prisma from "./internal/prismaNamespace"
+import * as $Enums from "./enums.ts"
+import type * as Prisma from "./internal/prismaNamespace.ts"
 
 
 export type IntFilter<$PrismaModel = never> = {
@@ -227,6 +227,23 @@ export type IntNullableWithAggregatesFilter<$PrismaModel = never> = {
   _sum?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _min?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _max?: Prisma.NestedIntNullableFilter<$PrismaModel>
+}
+
+export type EnumRegimeFilter<$PrismaModel = never> = {
+  equals?: $Enums.Regime | Prisma.EnumRegimeFieldRefInput<$PrismaModel>
+  in?: $Enums.Regime[] | Prisma.ListEnumRegimeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.Regime[] | Prisma.ListEnumRegimeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumRegimeFilter<$PrismaModel> | $Enums.Regime
+}
+
+export type EnumRegimeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.Regime | Prisma.EnumRegimeFieldRefInput<$PrismaModel>
+  in?: $Enums.Regime[] | Prisma.ListEnumRegimeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.Regime[] | Prisma.ListEnumRegimeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumRegimeWithAggregatesFilter<$PrismaModel> | $Enums.Regime
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumRegimeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumRegimeFilter<$PrismaModel>
 }
 
 export type EnumStatusApontamentoFilter<$PrismaModel = never> = {
@@ -601,6 +618,23 @@ export type NestedFloatNullableFilter<$PrismaModel = never> = {
   gt?: number | Prisma.FloatFieldRefInput<$PrismaModel>
   gte?: number | Prisma.FloatFieldRefInput<$PrismaModel>
   not?: Prisma.NestedFloatNullableFilter<$PrismaModel> | number | null
+}
+
+export type NestedEnumRegimeFilter<$PrismaModel = never> = {
+  equals?: $Enums.Regime | Prisma.EnumRegimeFieldRefInput<$PrismaModel>
+  in?: $Enums.Regime[] | Prisma.ListEnumRegimeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.Regime[] | Prisma.ListEnumRegimeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumRegimeFilter<$PrismaModel> | $Enums.Regime
+}
+
+export type NestedEnumRegimeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.Regime | Prisma.EnumRegimeFieldRefInput<$PrismaModel>
+  in?: $Enums.Regime[] | Prisma.ListEnumRegimeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.Regime[] | Prisma.ListEnumRegimeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumRegimeWithAggregatesFilter<$PrismaModel> | $Enums.Regime
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumRegimeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumRegimeFilter<$PrismaModel>
 }
 
 export type NestedEnumStatusApontamentoFilter<$PrismaModel = never> = {

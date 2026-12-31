@@ -8,7 +8,7 @@
  *
  * 🟢 You can import this file directly.
  */
-export type * from './models/Empresa'
-export type * from './models/Gestor'
-export type * from './models/SessaoGestor'
-export type * from './commonInputTypes'
+export type * from './models/Empresa.ts'
+export type * from './models/Gestor.ts'
+export type * from './models/SessaoGestor.ts'
+export type * from './commonInputTypes.ts'

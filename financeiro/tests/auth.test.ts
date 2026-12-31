@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { gerarHash } from "@/modulos/auth/credenciais";
 import { verificarOrigem } from "@/modulos/auth/origem";
 import { podeAcessar } from "@/modulos/auth/regras";
 import {
   atualizarUsuario,
   autenticar,
-  criarPrimeiroAdmin,
   criarSessao,
   criarUsuario,
-  existeUsuario,
   redefinirSenha,
   trocarSenha,
   validarSessao,
@@ -19,26 +18,16 @@ const T0 = new Date("2027-03-10T12:00:00Z");
 const min = (n: number) => new Date(T0.getTime() + n * 60_000);
 
 async function admin() {
-  return criarPrimeiroAdmin(db, { nome: "Admin", usuario: "admin", senha: "senha-forte-1" });
-}
-
-describe("configuração inicial", () => {
-  it("cria o primeiro administrador e depois fica indisponível", async () => {
-    expect(await existeUsuario(db)).toBe(false);
-    const a = await admin();
-    expect(a.admin).toBe(true);
-    expect(await existeUsuario(db)).toBe(true);
-    await expect(
-      criarPrimeiroAdmin(db, { nome: "Outro", usuario: "outro", senha: "senha-forte-2" }),
-    ).rejects.toThrow(/já foi feita/);
+  return db.usuario.create({
+    data: { nome: "Admin", usuario: "admin", senhaHash: await gerarHash("senha-forte-1"), admin: true },
   });
-});
+}
 
 describe("senhas e login", () => {
   it("guarda só o hash Argon2id e recusa senha curta", async () => {
-    const a = await admin();
+    const a = await criarUsuario(db, { nome: "Ana", usuario: "ana", senha: "senha-da-ana", modulos: [] });
     expect(a.senhaHash).toMatch(/^\$argon2id\$/);
-    expect(a.senhaHash).not.toContain("senha-forte-1");
+    expect(a.senhaHash).not.toContain("senha-da-ana");
     await expect(
       criarUsuario(db, { nome: "B", usuario: "bia", senha: "curta", modulos: [] }),
     ).rejects.toThrow(/mínimo 8 caracteres/);
@@ -160,8 +149,8 @@ describe("origem das requisições", () => {
 describe("permissões por módulo (páginas e ações)", () => {
   it("sem sessão vai para o login; sem o módulo é recusado; admin acessa tudo", async () => {
     const { checarAcesso } = await import("@/modulos/auth/acesso");
-    const maria = { id: 2, nome: "Maria", usuario: "maria", admin: false, modulos: ["apontamentos"] };
-    const admin = { id: 1, nome: "Admin", usuario: "admin", admin: true, modulos: [] };
+    const maria = { id: 2, nome: "Maria", usuario: "maria", admin: false, modulos: ["apontamentos"], regime: "PJ" as const };
+    const admin = { id: 1, nome: "Admin", usuario: "admin", admin: true, modulos: [], regime: "PJ" as const };
     expect(checarAcesso(null, "apontamentos")).toBe("login");
     expect(checarAcesso(maria, "apontamentos")).toBe("ok");
     expect(checarAcesso(maria, "financas-pj")).toBe("negado");

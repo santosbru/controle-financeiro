@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AvisoSalario } from "@/components/aviso-salario";
 import { FormAcao } from "@/components/form-acao";
 import { SeletorMes } from "@/components/seletor-mes";
 import { Badge, Button, Card, CardTitle, Input, Label, PageTitle, Select, Table, Td, Th } from "@/components/ui";
-import { getDb } from "@/lib/db";
-import { type AnoMes, formatarData, hoje, lerAnoMes, mesDe, nomeMes } from "@/lib/datas";
+import { type AnoMes, formatarData, hoje, lerAnoMes, mesDe, mesIso, nomeMes } from "@/lib/datas";
 import { formatarBRL, formatarNumero } from "@/lib/dinheiro";
-import { exigir } from "@/lib/sessao";
+import type { Db } from "@/lib/db";
+import { exigir, getDb } from "@/lib/sessao";
 import { cn } from "@/lib/utils";
 import {
   type Compromisso,
@@ -35,14 +36,16 @@ export const metadata: Metadata = { title: "Mês" };
 const STATUS = { PAGO: ["Pago", "success"], PENDENTE: ["Pendente", "warning"], VENCIDO: ["Vencido", "destructive"] } as const;
 const SITUACAO = { ATIVO: ["Ativo", "success"], ENCERRADO: ["Encerrado", "default"], ENCERRADA: ["Linha encerrada", "default"], SISTEMA: ["Sistema", "primary"] } as const;
 
+/** De onde vem o valor da linha Salário, conforme o regime do mês. */
+const ORIGEM_SALARIO: Record<string, string> = {
+  PJ: "Valor vindo de Finanças PJ (transferências para o pessoal). Corrija na PJ.",
+  CLT: "Valor vindo do salário em Configurações, somado às transferências da PJ no mês, se houver. Corrija em Configurações.",
+};
+
 const BASE = "/pessoal/despesas";
 
 function urlAba(m: AnoMes, aba: "mes" | "recorrentes") {
   return `${BASE}?ano=${m.ano}&mes=${m.mes}&aba=${aba}`;
-}
-
-function mesInput(m: AnoMes | null): string {
-  return m ? `${m.ano}-${String(m.mes).padStart(2, "0")}` : "";
 }
 
 function dadosCelula(l: LinhaDoMes, m: AnoMes): DadosCelula {
@@ -57,7 +60,7 @@ function dadosCelula(l: LinhaDoMes, m: AnoMes): DadosCelula {
     pago: l.pago,
     vencido: l.vencido,
     doPadrao: l.doPadrao,
-    dica: l.sistema ? "Valor vindo de Finanças PJ (transferências para o pessoal). Corrija na PJ." : undefined,
+    dica: l.sistema ? ORIGEM_SALARIO[l.tipoOrigem] : undefined,
   };
 }
 
@@ -194,7 +197,7 @@ function TabelaReceitas({ mes, m }: { mes: Awaited<ReturnType<typeof mesDoAno>>;
               <Td>
                 {r.descricao}
                 {r.doPadrao && <span className="ml-1 text-xs text-muted-foreground">(valor do compromisso)</span>}
-                {r.sistema && <span className="ml-1 rounded bg-muted px-1 text-[10px] uppercase">PJ</span>}
+                {r.sistema && <span className="ml-1 rounded bg-muted px-1 text-[10px] uppercase">Sistema</span>}
               </Td>
               <Td className="text-muted-foreground">{r.tipoOrigem || "—"}</Td>
               <Td className="min-w-28">
@@ -332,11 +335,11 @@ function LinhaCompromisso({ c }: { c: Compromisso }) {
                   </Label>
                   <Label className="text-xs">
                     Início
-                    <Input name="inicio" type="month" defaultValue={mesInput(c.inicio)} />
+                    <Input name="inicio" type="month" defaultValue={c.inicio ? mesIso(c.inicio) : ""} />
                   </Label>
                   <Label className="text-xs">
                     Fim (vazio = sem fim)
-                    <Input name="fim" type="month" defaultValue={mesInput(c.fim)} />
+                    <Input name="fim" type="month" defaultValue={c.fim ? mesIso(c.fim) : ""} />
                   </Label>
                   <Button size="sm" type="submit">
                     Salvar
@@ -432,7 +435,7 @@ function FormNovoCompromisso({ m, inicioJanela }: { m: AnoMes; inicioJanela: Ano
           </Label>
           <Label>
             Início
-            <Input name="inicio" type="month" defaultValue={mesInput(m)} required />
+            <Input name="inicio" type="month" defaultValue={mesIso(m)} required />
           </Label>
           <Label>
             Fim (opcional)
@@ -510,7 +513,7 @@ export default async function MesPessoal({ searchParams }: PageProps<"/pessoal/d
   const m = lerAnoMes(sp.ano, sp.mes, mesDe(hoje(agora)));
   const aba = sp.aba === "recorrentes" ? "recorrentes" : "mes";
   const ctx = { usuarioId: u.id, agora };
-  const db = getDb();
+  const db = await getDb();
 
   return (
     <div className="grid grid-cols-1 gap-4">
@@ -529,7 +532,7 @@ async function ConteudoMes({
   m,
   ctx,
 }: {
-  db: ReturnType<typeof getDb>;
+  db: Db;
   m: AnoMes;
   ctx: { usuarioId: number; agora: Date };
 }) {
@@ -541,6 +544,7 @@ async function ConteudoMes({
         Aqui você edita despesas, receitas, valores e pagamentos de {nomeMes(m)}.
         {!editavel && " Este mês está fora da janela de edição e aparece somente para leitura."}
       </p>
+      <AvisoSalario />
       <TabelaDespesas mes={mes} m={m} />
       <TabelaReceitas mes={mes} m={m} />
       <Totais mes={mes} />
@@ -554,7 +558,7 @@ async function ConteudoRecorrentes({
   m,
   ctx,
 }: {
-  db: ReturnType<typeof getDb>;
+  db: Db;
   m: AnoMes;
   ctx: { usuarioId: number; agora: Date };
 }) {

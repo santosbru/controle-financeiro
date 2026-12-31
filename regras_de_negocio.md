@@ -1,7 +1,7 @@
 # Regras de negócio — Sancho (financeiro PJ e pessoal)
 
-**Versão:** 1.7
-**Data:** 30/12/2026
+**Versão:** 1.8
+**Data:** 31/12/2026
 **Status:** Descreve as regras como implementadas. O que ficou fora está na seção 9.
 
 Este documento cobre o domínio: módulos, fluxos e regras. A parte técnica
@@ -21,6 +21,10 @@ empresa (PJ), integrada a um módulo de apontamentos de horas.
 > → despesas e reservas da PJ → transferência para o pessoal → planilha
 > pessoal.
 
+Esse fluxo vale nos meses em que a empresa é **PJ**. Nos meses **CLT**, os
+apontamentos servem só para controlar as horas, e o salário fixo entra direto em
+Finanças pessoais (seção 7.1).
+
 **Calendário do ciclo:** os apontamentos de um mês geram o faturamento
 recebido no mês seguinte. Exemplo: apontamentos de março → fechamento →
 nota fiscal emitida e carregada até 5 de abril → pagamento previsto para
@@ -31,6 +35,23 @@ tem somente apontamentos; o ciclo começa com o primeiro faturamento
 recebido: Apontamentos → Finanças PJ → Finanças pessoais. O saldo
 principal da PJ, as caixinhas e o saldo acumulado pessoal começam em
 zero.
+
+**Empresas:** a mesma instalação pode atender várias empresas ou pessoas, com
+dados totalmente separados.
+
+- Cada empresa tem os próprios usuários (até quatro), configurações,
+  apontamentos, Finanças PJ e Finanças pessoais. Tudo o que este documento
+  descreve vale dentro de uma empresa.
+- O usuário entra com o **código da empresa**, o usuário e a senha, e só acessa
+  os dados dessa empresa. O mesmo nome de usuário pode existir em empresas
+  diferentes, cada um com a própria senha.
+- O código tem de 3 a 40 letras minúsculas, números ou hífens, é único e não
+  muda depois da criação. No login, maiúsculas e minúsculas são equivalentes.
+- Quem usa a mesma empresa vê os mesmos dados, conforme os módulos liberados.
+- O **gestor** cadastra as empresas, com um login próprio, e não vê os dados
+  delas. Ele escolhe o regime inicial, muda o nome, desativa e reativa. Na lista,
+  vê o regime atual, mas não o salário. Desativar bloqueia o acesso na hora e não
+  apaga nada; uma empresa que já ficou disponível não pode ser excluída.
 
 ## 2. Módulos
 
@@ -106,6 +127,7 @@ explícita do usuário, não automática por data.
 
 **Pré-condições:**
 
+- O mês é PJ (seção 7.1).
 - O mês tem pelo menos um apontamento, e nenhum `Pendente` ou `Lançado`.
 - O valor/hora está definido em Configurações.
 - Os meses anteriores com apontamentos estão fechados (seção 3.5).
@@ -146,6 +168,11 @@ o único fechamento mensal do sistema; a PJ não tem fechamento (seção 4.1).
   mês não é faturado depois.
 - Nenhum apontamento é excluído automaticamente; todos permanecem como
   histórico, inclusive os não faturados.
+- **Mês CLT:** o cadastro, os status e os totais de horas funcionam como nos
+  outros meses, mas não há valor da hora, valor do faturamento nem fechamento.
+- Um mês PJ que ficou aberto mantém os valores e pode ser fechado mesmo depois da
+  mudança para CLT. O faturamento só pode ser recebido quando Finanças PJ estiver
+  disponível de novo.
 
 ### 3.5 Decisões da primeira versão
 
@@ -158,7 +185,7 @@ Decididas em 08/12/2026 (detalhes em
   `24:00`.
 - **Ordem de fechamento obrigatória:** um mês só fecha quando todos os
   meses anteriores com apontamentos estiverem fechados. Meses sem
-  apontamentos não bloqueiam.
+  apontamentos e meses CLT não bloqueiam.
 - **Cancelamento:** só do último mês fechado, e só enquanto a nota fiscal
   não estiver registrada.
 - **Botão de fechamento:** no módulo Apontamentos.
@@ -169,6 +196,8 @@ Decididas em 08/12/2026 (detalhes em
 ---
 
 ## 4. Finanças PJ
+
+Fica disponível só enquanto o mês atual for PJ (seção 7.1).
 
 ### 4.1 Saldo principal e destinação mensal
 
@@ -383,8 +412,8 @@ Decididas em 08/12/2026:
 - O módulo tem quatro telas: Painel (`/pessoal`), Mês
   (`/pessoal/despesas`), Contas (`/pessoal/contas`) e Anual
   (`/pessoal/planilha`), com submenu no mesmo padrão da PJ.
-- Existe **uma única planilha pessoal, compartilhada** por todos os
-  usuários com acesso ao módulo. Os dados não têm dono por usuário, e as
+- Cada empresa tem **uma única planilha pessoal, compartilhada** por todos os
+  usuários dela com acesso ao módulo. Os dados não têm dono por usuário, e as
   transferências da PJ sempre caem nessa planilha.
 - Cada ano tem sua própria visão/aba, com janeiro a dezembro.
 - A tela **Anual** é **somente leitura**: exibe a grade do ano, totais,
@@ -491,12 +520,20 @@ Uma linha pode representar um compromisso, configurado na sub-aba
   sem segundo lançamento manual.
 - Entrada pessoal vinculada à transferência da PJ para evitar duplicidade.
 
-**Linha Salário (receita vinda da PJ)**
+**Linha Salário (receita vinda da PJ ou do salário CLT)**
 
 - As transferências da PJ caem na linha **Salário** do grupo de receitas.
   Várias transferências no mesmo mês somam na mesma célula.
-- A célula **não é editável manualmente**: o valor vem da PJ. Para
-  corrigir, edita-se ou ajusta-se a transferência na PJ (seção 4.6.1).
+- Em um mês CLT, o salário definido em Configurações entra nessa mesma célula,
+  sem lançamento, somado às transferências da PJ do mês, se houver. Exemplo:
+  salário de R$ 4.000,00 e transferência de R$ 1.000,00 → R$ 5.000,00.
+- O salário aparece em todos os meses CLT, inclusive nos futuros, e entra no
+  resultado e no saldo acumulado como qualquer receita.
+- A célula **não é editável manualmente**, e a tela mostra a origem do valor. Para
+  corrigir, edita-se ou ajusta-se a transferência na PJ (seção 4.6.1) ou muda-se
+  o salário em Configurações (seção 7.1).
+- Em um mês CLT sem salário informado, a célula mostra só as transferências da PJ,
+  e o administrador vê um aviso para informar o salário.
 - A linha Salário **não tem valor recorrente**, o que evita que o valor
   entre em dobro.
 - Por consequência, a linha Salário é mantida pelo sistema e não pode ser
@@ -633,9 +670,11 @@ Decididas em 08/12/2026:
 
 ## 7. Configurações
 
-Só o administrador acessa a tela Configurações, que reúne:
+Cada empresa tem as próprias configurações. Só o administrador dela acessa a
+tela Configurações, que reúne:
 
-- Valor atual da hora dos Apontamentos.
+- Regime de trabalho, com o valor atual da hora dos Apontamentos (PJ) ou o salário
+  mensal (CLT) (seção 7.1).
 - Dia padrão de vencimento das despesas pessoais.
 - Integração LiveOps e Portal: e-mail (o mesmo nos dois sistemas), senha do
   LiveOps, senha Orbit, os dois ids do LiveOps e a conexão com cada sistema
@@ -651,6 +690,33 @@ Regras da integração:
 
 A preferência de tema claro/escuro fica no cabeçalho e é armazenada no
 navegador.
+
+### 7.1 Regime de trabalho (PJ ou CLT)
+
+- Cada mês é **PJ** ou **CLT**. Sem nenhuma mudança registrada, todos são PJ.
+- Só o administrador da empresa muda o regime e o salário.
+- Uma mudança vale do mês de início em diante, até a próxima. O início pode ser o
+  mês anterior, o corrente ou um futuro. Exemplo: em maio, abril é aceito e março
+  é recusado.
+- O salário é mensal, líquido, maior que zero e com até 2 casas. O sistema não
+  calcula descontos.
+- Um reajuste é uma nova mudança e não altera os meses anteriores a ela. Exemplo:
+  R$ 4.000,00, com reajuste para R$ 4.500,00 em junho: maio continua com
+  R$ 4.000,00.
+- Outra mudança com o mesmo mês de início substitui a anterior.
+- As mudanças ficam no histórico. As que começam no mês anterior, no corrente ou em
+  um futuro podem ser removidas, e volta a valer o que estava antes. O regime
+  inicial não pode ser removido.
+- **Um mês faturado nunca vira CLT**, nem por mudança nem por remoção.
+- **Finanças PJ:** enquanto o mês corrente for CLT, fica indisponível para todos,
+  inclusive o administrador: some do menu e do dashboard, e o acesso direto é
+  recusado. Os dados são mantidos e reaparecem na volta para PJ. Uma mudança
+  marcada para depois só tira o acesso quando o mês dela começar.
+- **Pendências:** se uma mudança ou remoção transformar meses PJ em CLT, o sistema
+  lista os meses com apontamentos sem fechamento, os faturamentos a receber, as
+  despesas pendentes e o saldo da PJ, e só salva depois da confirmação. Sem
+  pendências, salva direto.
+- Mudar para CLT não apaga o valor da hora.
 
 ---
 
@@ -693,6 +759,17 @@ Não há decisão em aberto no momento. As duas últimas foram resolvidas:
 ---
 
 ## 10. Histórico de decisões
+
+**31/12/2026 — versão 1.8**
+
+- **Empresas:** uma instalação atende várias empresas, com usuários,
+  configurações e dados separados. O login passa a pedir o código da empresa, e
+  a tela pública de configuração inicial deixa de existir (seção 1).
+- **Gestor:** login próprio para criar, renomear, desativar e reativar empresas,
+  sem ver os dados delas (seção 1).
+- **Regime de trabalho:** cada mês é PJ ou CLT. No CLT, o salário fixo entra na
+  linha Salário, os apontamentos não são fechados e Finanças PJ fica indisponível
+  (seções 3.4, 5.5 e 7.1).
 
 **30/12/2026 — versão 1.7** (reúne o que mudou desde a 1.6)
 

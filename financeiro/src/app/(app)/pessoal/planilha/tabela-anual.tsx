@@ -114,7 +114,7 @@ function Linhas({ linhas, total, mesSel }: { linhas: Linha[]; total?: Decimal; m
                 {pct}
               </span>
             )}
-            {l.sistema && <span className="shrink-0 rounded bg-muted px-1 text-[10px] uppercase">PJ</span>}
+            {l.sistema && <span className="shrink-0 rounded bg-muted px-1 text-[10px] uppercase">Sistema</span>}
             {l.encerradaAno != null && <span className="shrink-0 rounded bg-muted px-1 text-[10px]">encerrada</span>}
           </div>
         </th>

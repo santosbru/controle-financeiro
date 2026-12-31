@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { FormAcao } from "@/components/form-acao";
 import { Badge, Button, Card, CardTitle, Input, Label, PageTitle, Select } from "@/components/ui";
-import { getDb } from "@/lib/db";
 import { dataIso, formatarData, hojeDb } from "@/lib/datas";
 import { formatarBRL, formatarNumero } from "@/lib/dinheiro";
-import { exigir } from "@/lib/sessao";
+import { exigir, getDb } from "@/lib/sessao";
 import { listarContasPessoais, totalNasContas } from "@/modulos/financas-pessoais/contas";
 import {
   acaoCriarContaPessoal,
@@ -24,7 +23,7 @@ const TIPOS = [
 
 export default async function ContasPessoais() {
   await exigir("financas-pessoais");
-  const db = getDb();
+  const db = await getDb();
   const [contas, total] = await Promise.all([listarContasPessoais(db), totalNasContas(db)]);
   const hojeIso = dataIso(hojeDb());
 

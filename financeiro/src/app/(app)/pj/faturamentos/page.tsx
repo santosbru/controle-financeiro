@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { FormAcao } from "@/components/form-acao";
 import { Badge, Button, Card, Input, PageTitle, Table, Td, Th } from "@/components/ui";
-import { getDb } from "@/lib/db";
 import { dataIso, formatarData, hojeDb, nomeMes } from "@/lib/datas";
 import { formatarBRL } from "@/lib/dinheiro";
 import { formatarDuracao } from "@/lib/horas";
-import { exigir } from "@/lib/sessao";
+import { exigir, getDb } from "@/lib/sessao";
 import { listarFaturamentos } from "@/modulos/financas-pj/faturamento";
 import { acaoConfirmarRecebimento, acaoRegistrarNota } from "../acoes";
 
@@ -19,7 +18,7 @@ const SIT = {
 
 export default async function Faturamentos() {
   await exigir("financas-pj");
-  const lista = await listarFaturamentos(getDb(), new Date());
+  const lista = await listarFaturamentos(await getDb(), new Date());
   const hoje = dataIso(hojeDb());
   return (
     <div className="grid grid-cols-1 gap-4">

@@ -1,44 +1,26 @@
 "use server";
 
-import { headers } from "next/headers";
-import { redirect, unstable_rethrow } from "next/navigation";
-import type { Estado } from "@/lib/acao";
-import { getDb } from "@/lib/db";
+import { redirect } from "next/navigation";
+import { type Estado, responder, senhaBruta, txt } from "@/lib/acao";
 import { getDbCentral } from "@/lib/db-central";
-import { ErroAcesso, ErroNegocio } from "@/lib/erros";
-import { gravarCookieSessao } from "@/lib/sessao";
+import { gravarCookiesDoLogin } from "@/lib/sessao";
+import { gravarCookieDoGestor } from "@/lib/sessao-gestor";
 import { entrarNaEmpresa } from "@/modulos/auth/empresa";
-import { verificarOrigem } from "@/modulos/auth/origem";
-import { criarPrimeiroAdmin } from "@/modulos/auth/servico";
-
-const s = (fd: FormData, k: string) => String(fd.get(k) ?? "");
-
-async function protegido(fn: () => Promise<void>): Promise<Estado> {
-  try {
-    verificarOrigem(await headers());
-    await fn();
-    return null;
-  } catch (e) {
-    unstable_rethrow(e);
-    if (e instanceof ErroNegocio || e instanceof ErroAcesso) return { erro: e.message, n: Date.now() };
-    console.error(e);
-    return { erro: "Não foi possível concluir a operação.", n: Date.now() };
-  }
-}
+import { entrarNaGestao } from "@/modulos/auth/gestor";
+import { normalizarCodigo } from "@/modulos/empresas/regras";
 
 export async function entrar(_: Estado, fd: FormData): Promise<Estado> {
-  return protegido(async () => {
-    const dados = { codigo: s(fd, "empresa"), usuario: s(fd, "usuario"), senha: s(fd, "senha") };
-    await gravarCookieSessao(await entrarNaEmpresa(getDbCentral(), dados, new Date()));
+  return responder(async () => {
+    const dados = { codigo: txt(fd, "empresa"), usuario: txt(fd, "usuario"), senha: senhaBruta(fd, "senha") };
+    await gravarCookiesDoLogin(await entrarNaEmpresa(getDbCentral(), dados, new Date()), normalizarCodigo(dados.codigo));
     redirect("/");
   });
 }
 
-export async function configurar(_: Estado, fd: FormData): Promise<Estado> {
-  return protegido(async () => {
-    if (s(fd, "senha") !== s(fd, "confirmacao")) throw new ErroNegocio("A senha e a confirmação não são iguais.");
-    await criarPrimeiroAdmin(getDb(), { nome: s(fd, "nome"), usuario: s(fd, "usuario"), senha: s(fd, "senha") });
-    // Sem empresa não há sessão: esta tela sai junto com a chegada do campo Empresa no login.
-    redirect("/login");
+export async function entrarComoGestor(_: Estado, fd: FormData): Promise<Estado> {
+  return responder(async () => {
+    const dados = { usuario: txt(fd, "usuario"), senha: senhaBruta(fd, "senha") };
+    await gravarCookieDoGestor(await entrarNaGestao(getDbCentral(), dados, new Date()));
+    redirect("/gestao");
   });
 }

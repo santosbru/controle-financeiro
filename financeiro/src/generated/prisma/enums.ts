@@ -9,6 +9,14 @@
 * 🟢 You can import this file directly.
 */
 
+export const Regime = {
+  PJ: 'PJ',
+  CLT: 'CLT'
+} as const
+
+export type Regime = (typeof Regime)[keyof typeof Regime]
+
+
 export const StatusApontamento = {
   PENDENTE: 'PENDENTE',
   LANCADO: 'LANCADO',

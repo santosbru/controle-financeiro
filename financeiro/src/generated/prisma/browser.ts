@@ -13,10 +13,10 @@
  * 🟢 You can import this file directly.
  */
 
-import * as Prisma from './internal/prismaNamespaceBrowser'
+import * as Prisma from './internal/prismaNamespaceBrowser.ts'
 export { Prisma }
-export * as $Enums from './enums'
-export * from './enums';
+export * as $Enums from './enums.ts'
+export * from './enums.ts';
 /**
  * Model Usuario
  * 
@@ -37,6 +37,11 @@ export type Sessao = Prisma.SessaoModel
  * 
  */
 export type Configuracao = Prisma.ConfiguracaoModel
+/**
+ * Model VigenciaRegime
+ * 
+ */
+export type VigenciaRegime = Prisma.VigenciaRegimeModel
 /**
  * Model Apontamento
  * 

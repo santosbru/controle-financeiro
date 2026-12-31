@@ -2,8 +2,8 @@
 
 *Você sonha, Sancho faz as contas.*
 
-> Este manual descreve o sistema como implementado em 30/12/2026 (regras de
-> negócio v1.7). Os nomes de telas e botões citados são os da aplicação.
+> Este manual descreve o sistema como implementado em 31/12/2026 (regras de
+> negócio v1.8). Os nomes de telas e botões citados são os da aplicação.
 
 ---
 
@@ -18,7 +18,7 @@ O sistema reúne três módulos, que funcionam em sequência:
 | Módulo | Para que serve |
 |---|---|
 | **Apontamentos** | Registrar as horas trabalhadas e acompanhar se foram lançadas e aprovadas no site externo. |
-| **Finanças PJ** | Controlar o dinheiro da empresa: faturamento, despesas, caixinhas (reservas) e transferências. |
+| **Finanças PJ** | Controlar o dinheiro da empresa: faturamento, despesas, caixinhas (reservas) e transferências. Não aparece no regime CLT. |
 | **Finanças pessoais** | Painel, Mês, Contas e Anual. |
 
 ### 1.1 O ciclo do mês
@@ -37,6 +37,9 @@ As horas de um mês viram dinheiro no mês seguinte. Exemplo:
 | Até 5 de abril | A nota fiscal é emitida pelo contador e registrada no sistema. |
 | 15 de abril | Pagamento previsto do cliente. Você confirma o recebimento. |
 | Depois do recebimento | Você paga despesas, guarda em caixinhas e transfere para o pessoal. |
+
+Esse ciclo vale no regime **PJ**. No regime **CLT**, as horas servem só para
+controle, e o salário fixo entra direto na planilha pessoal (seção 4.2).
 
 ### 1.2 Começando a usar
 
@@ -57,14 +60,24 @@ servidor e a porta são definidos na instalação.
 
 ### 2.1 Primeiro acesso
 
-1. Na primeira vez, o sistema mostra a tela de **configuração inicial**.
-2. Informe nome, usuário e senha (mínimo de 8 caracteres).
-3. Esse primeiro usuário é o **administrador**.
-4. Depois disso, a configuração inicial some e não pode ser usada de novo.
+Cada empresa tem os próprios usuários e dados, separados das demais. O gestor do
+sistema (seção 2.6) ou quem o instalou cria a empresa e o primeiro usuário, que
+é o **administrador**, e informa a você o **código da empresa**, o usuário e a
+senha inicial.
+
+1. Abra o endereço do sistema. Aparece a tela **Entrar**.
+2. Informe **Empresa** (o código), **Usuário** e **Senha** e clique em
+   **Entrar**.
+3. Troque a senha inicial logo no primeiro acesso (seção 2.3).
 
 ### 2.2 Entrar e sair
 
-- Entre com usuário e senha. Não existe cadastro público.
+- Entre com o código da empresa, o usuário e a senha. Não existe cadastro
+  público.
+- No código da empresa, tanto faz usar letras maiúsculas ou minúsculas.
+- O navegador lembra o código da última empresa em que você entrou, e você pode
+  trocá-lo. O usuário e a senha não são guardados pelo sistema.
+- Para sair, clique em **Sair** no cabeçalho.
 - A sessão termina sozinha:
   - após **8 horas sem uso**; ou
   - após **7 dias**, mesmo usando o sistema todo dia.
@@ -85,7 +98,7 @@ senha.
 
 ### 2.5 Administração de usuários (só administrador)
 
-O sistema aceita até **4 usuários**. No menu, o administrador vê
+Cada empresa tem até **4 usuários**. No menu, o administrador vê
 **Usuários** e **Configurações**. Em **Usuários** ele pode:
 
 - criar usuários (nome, usuário, senha inicial e módulos permitidos);
@@ -96,12 +109,55 @@ O sistema aceita até **4 usuários**. No menu, o administrador vê
 
 Regras de permissão:
 
-- O administrador vê todos os módulos.
+- O administrador vê todos os módulos e cuida só dos usuários da própria
+  empresa.
 - Quem tem acesso a um módulo pode fazer tudo dentro dele.
 - Módulos sem permissão não aparecem no menu nem no dashboard.
+- No regime CLT, **Finanças PJ** não aparece para ninguém, nem para o
+  administrador (seção 4.2).
 
-> A planilha de **Finanças pessoais é uma só e compartilhada**: todos que
-> têm acesso ao módulo veem e editam os mesmos dados.
+> A planilha de **Finanças pessoais é uma só por empresa e compartilhada**:
+> todos da empresa que têm acesso ao módulo veem e editam os mesmos dados.
+
+### 2.6 Gestão de empresas (só o gestor)
+
+O **gestor** cadastra as empresas e controla quais podem ser usadas. Ele tem um
+login próprio, separado dos usuários das empresas, e **não vê** valores,
+salários, apontamentos nem usuários delas. Esse login é criado por quem
+administra o servidor (guia de deploy, seção 5).
+
+1. Abra o endereço do sistema com `/gestao` no final, como
+   `http://servidor:porta/gestao`.
+2. Informe o usuário e a senha de gestor. O tempo de sessão e o bloqueio por
+   senha errada são os mesmos da seção 2.2.
+
+A tela **Empresas** mostra um cartão para cada uma, com nome, código, schema
+(o lugar dela no banco), situação, regime atual e data de criação.
+
+**Criar uma empresa:**
+
+1. No quadro **Nova empresa**, informe o nome e o **código**. O código é usado em
+   todo login e não muda depois; o nome pode ser mudado.
+2. Escolha o **regime inicial**, PJ ou CLT. No CLT, quem informa o salário é o
+   administrador da empresa, em Configurações (seção 4.2).
+3. Informe o nome, o usuário e a senha inicial do primeiro administrador.
+4. Clique em **Criar empresa** e aguarde alguns segundos.
+5. Passe ao administrador o endereço do sistema, o código, o usuário e a senha
+   inicial. Como você conhece essa senha, peça que ele a troque no primeiro
+   acesso (seção 2.3).
+
+**Cuidar das empresas:**
+
+| Botão | O que faz |
+|---|---|
+| **Salvar** | Muda o nome da empresa. |
+| **Desativar** | Bloqueia o acesso na hora, inclusive de quem está conectado. Nenhum dado é apagado. |
+| **Reativar** | Devolve o acesso aos mesmos dados. |
+| **Descartar** | Aparece só em uma empresa **Incompleta**, cuja criação foi interrompida. Apaga o que foi criado e libera o código. |
+
+- Uma empresa que já ficou disponível não pode ser excluída, só desativada.
+- O gestor não redefine senhas. Se o administrador de uma empresa esquecer a
+  dele, quem administra o servidor a redefine (guia de deploy, seção 11).
 
 ---
 
@@ -110,8 +166,8 @@ Regras de permissão:
 - **Dashboard:** tela inicial com um cartão para cada módulo liberado.
 - **Menu lateral:** os mesmos módulos; pode ser recolhido. A tela atual fica
   marcada em laranja.
-- **Cabeçalho:** mostra o usuário conectado, o botão do tema, a troca de
-  senha (ícone de chave) e **Sair**. O botão ☰ abre ou recolhe o menu.
+- **Cabeçalho:** mostra a empresa e o usuário conectado, o botão do tema, a
+  troca de senha (ícone de chave) e **Sair**. O botão ☰ abre ou recolhe o menu.
 - **Tema claro ou escuro:** o padrão é claro; troque pelo ícone de sol/lua
   no cabeçalho. A escolha fica salva no navegador (em outro computador,
   você escolhe de novo).
@@ -122,11 +178,14 @@ Regras de permissão:
 
 ## 4. Configurações
 
-Só o administrador acessa a tela **Configurações**.
+Só o administrador acessa a tela **Configurações**. Ela vale para a empresa
+dele; as outras empresas têm as próprias configurações.
 
 | Configuração | O que faz |
 |---|---|
-| **Valor da hora** | Valor usado no fechamento dos apontamentos. O valor que vale é o que estiver configurado **no momento do fechamento**. Mudar depois não altera faturamentos já fechados. |
+| **Regime de trabalho** | PJ ou CLT, com o mês em que a mudança começa e o histórico (seção 4.2). |
+| **Valor da hora** (PJ) | Valor usado no fechamento dos apontamentos. O valor que vale é o que estiver configurado **no momento do fechamento**. Mudar depois não altera faturamentos já fechados. |
+| **Salário mensal líquido** (CLT) | Valor que entra na linha Salário de Finanças pessoais em todos os meses CLT. |
 | **Dia padrão de vencimento das despesas pessoais** | Usado para despesas pessoais que não têm dia de vencimento próprio. |
 | **Integração LiveOps e Portal** | E-mail (o mesmo nos dois sistemas), senha do LiveOps, senha Orbit e os dois ids do LiveOps, usados para registrar os apontamentos e verificar a aprovação. |
 
@@ -173,6 +232,50 @@ seja reiniciado. Quando ela expirar, conecte de novo.
 - **Desconectar:** encerra a conexão aqui. Trocar o e-mail encerra as
   duas; trocar ou remover uma senha encerra a do sistema dela.
 - **Desistir antes de informar o código:** clique em **Cancelar**.
+
+### 4.2 Regime de trabalho: PJ ou CLT
+
+Cada mês da empresa é PJ ou CLT:
+
+| | PJ | CLT |
+|---|---|---|
+| **Você recebe** | Pelas horas apontadas. | Um salário fixo por mês. |
+| **Apontamentos** | Horas, valores e fechamento. | Só as horas, para controle. |
+| **Finanças PJ** | Disponível. | Indisponível para todos. |
+| **Linha Salário** | Transferências da PJ. | Salário mensal, mais as transferências da PJ do mês, se houver. |
+
+> **Antes de mudar para CLT**, confirme os recebimentos, pague as despesas e
+> transfira o saldo da PJ. Enquanto o mês atual for CLT, nada disso pode ser
+> feito. Os dados não são apagados.
+
+Para mudar o regime ou reajustar o salário:
+
+1. Em **Configurações**, no quadro **Regime de trabalho**, escolha **PJ** ou
+   **CLT**.
+2. No CLT, informe o **Salário mensal líquido**. O sistema não calcula
+   descontos.
+3. Em **A partir de**, escolha o mês em que a mudança começa: o anterior, o atual
+   ou um futuro. Os meses antes dele não mudam.
+4. Clique em **Salvar**. Se a PJ ainda tiver apontamentos sem fechamento,
+   faturamentos a receber, despesas pendentes ou saldo, o sistema mostra a lista e
+   não salva. Resolva o que falta ou clique em **Continuar mesmo assim**.
+
+Exemplo: em maio, você informa o salário de R$ 4.500,00 a partir de junho. Maio
+continua com o valor antigo, e a linha Salário mostra R$ 4.500,00 de junho em
+diante.
+
+O **Histórico**, no mesmo quadro, mostra todas as mudanças:
+
+- **Agendada** é uma mudança que ainda não começou. Até lá, tudo continua como
+  está, inclusive o acesso a Finanças PJ.
+- **Remover** desfaz uma mudança que começa no mês anterior, no atual ou em um
+  futuro. Volta a valer o que estava antes dela.
+- **Início** é o regime com que a empresa começou e não pode ser removido.
+
+Um mês já faturado não pode virar CLT. Um mês PJ que ficou aberto ainda pode ser
+fechado em Apontamentos, mas o faturamento só pode ser recebido quando Finanças PJ
+voltar. Ao voltar para PJ, o módulo reaparece com os mesmos dados, e o valor da
+hora continua salvo.
 
 ---
 
@@ -282,6 +385,9 @@ no portal, mude o status manualmente antes de fechar o mês.
 O fechamento gera o faturamento do mês. É uma ação sua; o sistema não
 fecha sozinho.
 
+Só os meses **PJ** são fechados. Em um mês **CLT**, a tela mostra as horas por
+status e por chamado, sem valores nem o botão de fechar (seção 4.2).
+
 **Antes de fechar**, todo apontamento do mês precisa estar `OK` ou
 `Com Erro`. Se houver algum `Pendente` ou `Lançado`, o fechamento é
 recusado.
@@ -309,7 +415,7 @@ Depois do fechamento:
 - Todos os apontamentos continuam guardados como histórico.
 - Cada mês tem **um único faturamento**.
 - Os meses são fechados **em ordem**: só dá para fechar março depois de
-  fechar fevereiro (meses sem nenhum apontamento não contam).
+  fechar fevereiro (meses CLT ou sem nenhum apontamento não contam).
 
 ### 5.4 Cancelar um fechamento
 
@@ -327,6 +433,8 @@ Se você fechou o mês por engano:
 ---
 
 ## 6. Finanças PJ
+
+Este módulo fica indisponível enquanto o mês atual for CLT (seção 4.2).
 
 ### 6.1 Painel
 
@@ -535,7 +643,8 @@ acesso ao módulo:
 - A visão anual fica na aba **Anual** (`/pessoal/planilha`).
 - A Anual é **somente leitura**: mostra o ano inteiro, mas não altera
   valores, status, linhas nem compromissos. Toda edição fica no **Mês**.
-- Existe **uma planilha só, compartilhada** por todos com acesso ao módulo.
+- Existe **uma planilha só por empresa, compartilhada** por todos com acesso ao
+  módulo.
 - Cada ano tem sua própria visão, de janeiro a dezembro, só com as linhas
   que têm valor ou compromisso naquele ano.
 - Ao trocar de ano, o **mês de referência** escolhido é mantido.
@@ -672,8 +781,13 @@ dia do mês.
 - As transferências da PJ (do principal ou de caixinhas) entram
   automaticamente na linha **Salário**, no grupo de receitas.
 - Várias transferências no mesmo mês **somam na mesma célula**.
-- A célula **não pode ser editada à mão**. Para corrigir, corrija a
-  transferência em Finanças PJ (seção 6.8).
+- Em um mês **CLT**, o salário de Configurações entra sozinho na mesma célula e
+  soma com as transferências do mês, se houver. Exemplo: salário de R$ 4.000,00
+  mais transferência de R$ 1.000,00 = R$ 5.000,00.
+- **Tipo/Origem** mostra **PJ** ou **CLT**. Passe o mouse sobre o valor, na tela
+  Mês, para ver onde corrigi-lo.
+- A célula **não pode ser editada à mão**. Corrija a transferência em Finanças PJ
+  (seção 6.8) ou o salário em Configurações (seção 4.2).
 - A linha Salário não tem valor recorrente, não pode ser excluída nem
   renomeada.
 
@@ -744,8 +858,8 @@ separadamente. Cada item mostra descrição, Tipo/Origem, valor, início, fim
   configurar um compromisso ou **Excluir**. Ela só aparece quando há linhas.
 - **Reabrir:** aparece nas linhas **encerradas**; a linha volta como avulsa,
   nos meses em que tem valor.
-- A linha **Salário** aparece somente para leitura: ela vem da PJ e não
-  aceita recorrência nem parcelamento.
+- A linha **Salário** aparece somente para leitura: ela vem da PJ ou do salário
+  CLT e não aceita recorrência nem parcelamento.
 
 Totais exibidos:
 
@@ -783,6 +897,11 @@ histórico próprio.
 
 ## 8. Perguntas frequentes
 
+**Não consigo entrar: "Empresa, usuário ou senha inválidos."**
+A mensagem é a mesma para qualquer um dos três e também para uma empresa
+desativada. Confira primeiro o código da empresa: ele pode ter sido lembrado de
+outro acesso. Se estiver certo, peça ao administrador para redefinir a sua senha.
+
 **Não consigo fechar o mês.**
 O quadro **Fechamento** mostra o que falta. Se ainda há apontamentos
 `Pendente` ou `Lançado`, o administrador pode usar **Registrar no LiveOps** e
@@ -811,8 +930,17 @@ Lançamentos de meses anteriores não podem ser editados. Crie um
 lançamento de ajuste no mês atual (seção 6.8).
 
 **O valor do Salário na planilha pessoal está errado.**
-Ele vem das transferências da PJ. Corrija a transferência em Finanças PJ;
-a planilha atualiza sozinha.
+Ele vem das transferências da PJ e, nos meses CLT, do salário em Configurações.
+Corrija na origem (seção 7.6); a planilha atualiza sozinha.
+
+**Finanças PJ sumiu do menu.**
+O mês atual é CLT, e nesse regime o módulo fica indisponível para todos. Os dados
+continuam guardados e reaparecem quando o regime voltar a ser PJ (seção 4.2). Se o
+regime for PJ, peça ao administrador para conferir a sua permissão.
+
+**O sistema avisa que o salário não foi informado.**
+O regime é CLT, mas falta o salário. O administrador o informa em **Configurações**
+(seção 4.2). Até lá, ele não entra na linha Salário.
 
 **Não consigo excluir uma caixinha.**
 Ela ainda tem saldo (transfira o dinheiro para o principal ou para o
@@ -844,6 +972,10 @@ Não. O sistema ainda não importa nem exporta dados.
 
 | Termo | Significado |
 |---|---|
+| **Empresa** | Quem usa o sistema, com usuários, configurações e dados próprios. Uma instalação pode ter várias. |
+| **Código da empresa** | Identificação usada no login, como `santos-bnr`. Não muda. |
+| **Gestor** | Quem cadastra e desativa empresas, com login próprio e sem acesso aos dados delas. |
+| **Regime de trabalho** | PJ (recebe pelas horas) ou CLT (salário fixo). Definido por mês em Configurações. |
 | **Apontamento** | Registro de um período de trabalho em um dia, vinculado a um número de chamado. |
 | **LiveOps** | Sistema externo onde as horas são lançadas. |
 | **Portal Orbit** | Sistema externo onde a gerência aprova as horas lançadas. |
