@@ -48,12 +48,16 @@ aparecer desse mês em diante e mantendo os valores dos meses anteriores.
 - **THEN** o sistema oferece encerrar a linha a partir de fevereiro ou março; ela some desse mês em diante e o valor de janeiro continua na planilha
 
 #### Scenario: Reabrir linha encerrada
-- **WHEN** o usuário reabre uma linha que aparece como "Linha encerrada" na sub-aba Recorrentes
-- **THEN** a linha volta a aparecer em todos os meses como "Sem recorrência" e o compromisso pode ser configurado novamente em Editar
+- **WHEN** o usuário reabre uma linha encerrada da lista Fora de uso, na sub-aba Recorrentes
+- **THEN** a linha deixa de estar encerrada, sem compromisso, e volta a aparecer nos meses em que tem valor
 
 #### Scenario: Fim do parcelamento não encerra a linha
 - **WHEN** o parcelamento da linha "Celular" termina em setembro
-- **THEN** a linha continua visível a partir de outubro, com o histórico das parcelas e sem valor automático nos meses seguintes
+- **THEN** a linha não é marcada como encerrada, o histórico das parcelas é mantido e ela deixa de aparecer a partir de outubro, exceto em mês com valor digitado
+
+#### Scenario: Reordenar considera as linhas visíveis no mês
+- **WHEN** o usuário move uma linha para cima no mês de março
+- **THEN** ela passa para antes da linha que aparece logo acima em março, mesmo que existam entre elas linhas que não aparecem nesse mês
 
 ### Requirement: Janela de edição da planilha
 O sistema MUST permitir alterar valores e status de pagamento somente no mês
@@ -93,12 +97,12 @@ em cada mês dentro da janela de edição.
 O sistema MUST permitir definir um compromisso recorrente sem fim para uma
 linha, com valor e mês de início. O valor MUST preencher os meses a partir do
 início, apenas os meses ainda vazios, e MUST continuar valendo enquanto o
-compromisso estiver ativo. Alterar o valor MUST NOT mudar meses já preenchidos
-nem meses anteriores. Cada mês MUST continuar editável individualmente.
+compromisso estiver ativo. Alterar o valor MUST NOT mudar meses digitados pelo
+usuário nem meses anteriores. Cada mês MUST continuar editável individualmente.
 
 #### Scenario: Alterar valor padrão
 - **WHEN** em junho o valor padrão de "Internet" muda de R$ 100,00 para R$ 120,00
-- **THEN** os meses futuros vazios passam a R$ 120,00 e os meses já preenchidos continuam como estavam
+- **THEN** os meses futuros vazios ou que vieram do compromisso passam a R$ 120,00, e os meses digitados pelo usuário continuam como estavam
 
 #### Scenario: Início no mês escolhido
 - **WHEN** o usuário cria uma recorrência de R$ 50,00 com início em agosto
@@ -108,19 +112,25 @@ nem meses anteriores. Cada mês MUST continuar editável individualmente.
 - **WHEN** uma recorrência de R$ 14,00 está ativa desde março
 - **THEN** os meses de março em diante continuam recebendo o valor enquanto a recorrência não for encerrada
 
+#### Scenario: Recorrência atravessa os anos
+- **WHEN** uma recorrência sem fim foi criada em dezembro de 2026 e o usuário consulta 2028 já em 2027 ou depois
+- **THEN** os meses editáveis de 2028 aparecem com o valor da recorrência, exceto os que o usuário alterou ou apagou
+
 ### Requirement: Percentual das despesas
 O sistema MUST mostrar, para cada despesa, o percentual que ela representa no
 total de despesas do mês selecionado. Na tela Mês, o mês selecionado é o mês em
-edição. Na tela Anual, o usuário MUST poder escolher um mês de referência e o
-percentual MUST ser recalculado para esse mês sem alterar os valores.
+edição. Na tela Anual, o usuário MUST poder escolher um mês de referência pelo
+cabeçalho da tabela e o percentual MUST ser recalculado para esse mês sem
+alterar os valores. Na tabela da Anual, o percentual MUST aparecer junto do nome
+da despesa.
 
 #### Scenario: Cálculo do percentual
 - **WHEN** as despesas do mês somam R$ 6.000,00 e uma despesa é R$ 240,00
 - **THEN** o percentual exibido para essa despesa é 4%
 
 #### Scenario: Mês de referência na Anual
-- **WHEN** o usuário escolhe março como mês de referência na tela Anual
-- **THEN** a coluna de percentual usa o total de despesas de março e muda ao escolher outro mês
+- **WHEN** o usuário clica em março no cabeçalho da tela Anual
+- **THEN** o percentual abaixo do nome de cada despesa usa o total de despesas de março e muda ao escolher outro mês
 
 #### Scenario: Trocar de ano mantém o mês de referência
 - **WHEN** o usuário está em março de 2026 e troca a Anual para 2027
@@ -326,7 +336,8 @@ Recorrentes MUST listar as despesas e as receitas em grupos separados, com
 descrição, Tipo/Origem, valor, início, fim ou indicação de sem fim, e situação.
 O usuário MUST poder criar, editar e encerrar compromissos recorrentes e
 parcelados nessa sub-aba. A linha Salário MUST aparecer somente para leitura e
-MUST NOT aceitar recorrência.
+MUST NOT aceitar recorrência. Linhas avulsas MUST NOT aparecer entre os
+compromissos.
 
 #### Scenario: Abrir a sub-aba Recorrentes
 - **WHEN** o usuário abre a tela Mês e escolhe a sub-aba Recorrentes
@@ -343,6 +354,10 @@ MUST NOT aceitar recorrência.
 #### Scenario: Linha Salário
 - **WHEN** o usuário abre a sub-aba Recorrentes
 - **THEN** a linha Salário aparece somente para leitura, sem ação de recorrência ou parcelamento
+
+#### Scenario: Avulsa fora dos compromissos
+- **WHEN** existe a despesa avulsa "Presente" com valor em janeiro
+- **THEN** ela não aparece entre os compromissos da sub-aba Recorrentes
 
 ### Requirement: Parcelamento com início e fim
 O sistema MUST permitir configurar uma linha como parcelada, informando o valor
@@ -373,8 +388,8 @@ O sistema MUST mostrar, na sub-aba Recorrentes, o total contratado e as
 parcelas restantes de cada linha parcelada, além do total geral. O total
 contratado MUST somar os valores reais entre o início e o fim; as parcelas
 restantes MUST excluir as pagas. O total geral MUST separar o compromisso
-recorrente mensal da dívida parcelada restante. Recorrências sem fim MUST NOT
-ser somadas como dívida finita.
+recorrente mensal da dívida parcelada restante, e MUST somar somente linhas de
+despesa. Recorrências sem fim MUST NOT ser somadas como dívida finita.
 
 #### Scenario: Total de uma linha parcelada
 - **WHEN** a linha "TV ciiene" tem 8 parcelas de R$ 213,00 e nenhuma foi paga
@@ -387,3 +402,148 @@ ser somadas como dívida finita.
 #### Scenario: Parcela paga não entra no restante
 - **WHEN** uma parcela de R$ 261,00 já foi paga
 - **THEN** ela não é somada à dívida parcelada restante
+
+#### Scenario: Receitas não são dívida
+- **WHEN** existem uma despesa recorrente de R$ 100,00, uma receita recorrente de R$ 2.000,00 e uma receita em 3 parcelas de R$ 500,00
+- **THEN** o compromisso recorrente mensal mostra R$ 100,00 e a dívida parcelada restante mostra R$ 0,00
+- **AND** as duas receitas continuam na lista de receitas de Recorrentes
+
+### Requirement: Linhas exibidas por período
+As telas Mês e Anual MUST mostrar cada linha somente nos meses que lhe
+pertencem: a avulsa, nos meses com valor; a recorrente, do início em diante; a
+parcelada, do início ao fim. Um mês com valor MUST sempre mostrar a linha. A
+partir do mês de encerramento, a linha MUST NOT aparecer. A linha Salário MUST
+aparecer em todos os meses. A Anual MUST omitir linhas sem nenhum mês visível no
+ano.
+
+#### Scenario: Avulsa de janeiro
+- **WHEN** a despesa avulsa "Presente" tem valor somente em janeiro e o usuário abre fevereiro
+- **THEN** a linha não aparece em fevereiro e continua em janeiro
+
+#### Scenario: Antes do início
+- **WHEN** uma recorrência começa em março e o usuário abre fevereiro
+- **THEN** a linha não aparece em fevereiro
+
+#### Scenario: Mês do compromisso sem valor
+- **WHEN** o usuário apaga o valor de abril de uma recorrência ativa
+- **THEN** a linha continua em abril, sem valor, e pode ser preenchida de novo
+
+#### Scenario: Valor fora do período
+- **WHEN** uma linha parcelada de março a setembro tem um valor digitado em novembro
+- **THEN** a linha aparece em novembro e não aparece em outubro
+
+#### Scenario: Anual de outro ano
+- **WHEN** uma linha avulsa só tem valores em 2027 e o usuário abre a Anual de 2028
+- **THEN** a linha não aparece em 2028
+
+#### Scenario: Totais preservados
+- **WHEN** linhas deixam de aparecer por não pertencerem ao mês
+- **THEN** totais, resultado e saldo acumulado permanecem iguais
+
+### Requirement: Cadastro de linha avulsa no mês
+Ao adicionar uma linha na sub-aba Do mês, o usuário MUST informar um valor maior
+que zero, que MUST ser gravado somente no mês aberto. O sistema MUST recusar o
+cadastro sem valor ou em mês fora da janela de edição, sem criar a linha.
+
+#### Scenario: Adicionar despesa avulsa
+- **WHEN** o usuário está em janeiro e adiciona "Presente" com valor R$ 80,00
+- **THEN** janeiro mostra a despesa de R$ 80,00 e nenhum outro mês recebe valor
+
+#### Scenario: Sem valor
+- **WHEN** o usuário tenta adicionar uma linha sem valor ou com valor zero
+- **THEN** o sistema recusa com uma mensagem e nenhuma linha é criada
+
+#### Scenario: Mês bloqueado
+- **WHEN** o cadastro é enviado para um mês fora da janela de edição
+- **THEN** o sistema recusa e nenhuma linha é criada
+
+### Requirement: Reaproveitamento de linha avulsa
+Ao adicionar uma linha avulsa, o sistema MUST reaproveitar uma linha avulsa não
+encerrada com o mesmo grupo, Tipo/Origem, Descrição e dia de vencimento que
+ainda não tenha valor no mês aberto. Maiúsculas e minúsculas MUST ser tratadas
+como iguais.
+
+#### Scenario: Mesma despesa em outro mês
+- **WHEN** "Farmácia" tem valor em janeiro e o usuário adiciona outra "Farmácia" idêntica em fevereiro
+- **THEN** a Anual mostra uma única linha "Farmácia" com os valores de janeiro e fevereiro
+
+#### Scenario: Duas no mesmo mês
+- **WHEN** "Farmácia" já tem valor em janeiro e o usuário adiciona outra "Farmácia" em janeiro
+- **THEN** o sistema cria uma segunda linha e o primeiro valor não muda
+
+### Requirement: Linhas fora de uso
+A sub-aba Recorrentes MUST mostrar, em uma lista separada chamada **Fora de
+uso**, as linhas encerradas e as linhas sem compromisso e sem nenhum valor. O
+usuário MUST poder configurar um compromisso ou excluir uma linha sem valor, e
+reabrir uma linha encerrada. A lista MUST ficar recolhida ao abrir a tela e MUST
+ser omitida quando estiver vazia.
+
+#### Scenario: Avulsa que perdeu o único valor
+- **WHEN** o usuário apaga o único valor de uma linha avulsa
+- **THEN** ela sai do mês e aparece em Fora de uso, onde pode ser configurada ou excluída
+
+#### Scenario: Linha encerrada
+- **WHEN** o usuário encerra uma linha
+- **THEN** ela aparece em Fora de uso com a ação Reabrir
+
+### Requirement: Avulsa vira compromisso
+O sistema MUST permitir transformar uma linha avulsa em recorrente ou parcelada
+no menu Editar da sub-aba Do mês, informando valor, início e fim opcional. Os
+valores já lançados MUST ser mantidos.
+
+#### Scenario: Tornar recorrente
+- **WHEN** a avulsa "Academia" tem R$ 90,00 em março e o usuário a torna recorrente com R$ 100,00 a partir de abril, sem fim
+- **THEN** março continua com R$ 90,00, abril em diante recebe R$ 100,00 e a linha aparece entre os compromissos
+
+### Requirement: Alcance da mudança de valor do compromisso
+Ao mudar o valor de uma recorrência ou de um parcelamento, em despesas ou
+receitas, o sistema MUST atualizar somente os meses posteriores ao mês corrente
+que vieram do compromisso e não estão pagos. O mês corrente e os anteriores
+MUST manter o valor que já tinham, mesmo quando não pagos.
+
+#### Scenario: Reajuste não muda o mês corrente nem o anterior
+- **WHEN** em março o valor de uma despesa recorrente iniciada em fevereiro muda de R$ 100,00 para R$ 120,00, sem nenhum mês pago
+- **THEN** fevereiro e março continuam com R$ 100,00 e abril em diante passa a R$ 120,00
+
+#### Scenario: Reajuste de receita
+- **WHEN** em março o valor de uma receita recorrente iniciada em fevereiro muda de R$ 2.000,00 para R$ 2.200,00
+- **THEN** fevereiro e março continuam com R$ 2.000,00 e abril em diante passa a R$ 2.200,00
+
+#### Scenario: Reajuste de parcelamento
+- **WHEN** em março o valor da parcela de um parcelamento de fevereiro a junho muda de R$ 100,00 para R$ 120,00
+- **THEN** fevereiro e março continuam com R$ 100,00 e abril, maio e junho passam a R$ 120,00
+
+#### Scenario: Mês futuro já pago
+- **WHEN** em março o usuário já pagou abril e muda o valor do compromisso
+- **THEN** abril mantém o valor pago e maio em diante recebe o novo valor
+
+#### Scenario: Corrigir o mês corrente
+- **WHEN** o usuário quer que o novo valor valha também para o mês corrente
+- **THEN** ele altera o valor desse mês na sub-aba Do mês
+
+### Requirement: Apresentação da tabela Anual
+A tabela da tela Anual MUST indicar a moeda uma única vez, no cabeçalho, e MUST
+mostrar valores zerados ou ausentes como um traço discreto. O total de cada
+grupo MUST aparecer na linha do próprio grupo. O mês de referência MUST ficar
+destacado em todas as linhas, e a linha sob o ponteiro MUST ser destacada.
+
+#### Scenario: Meses sem valor
+- **WHEN** um mês não tem despesas nem receitas
+- **THEN** as células e os totais desse mês mostram um traço discreto em vez de "R$ 0,00"
+
+#### Scenario: Monitor Full HD
+- **WHEN** o usuário abre a Anual em uma janela de 1920px de largura
+- **THEN** os 12 meses e o total do ano aparecem sem rolagem lateral
+
+### Requirement: Total do ano na Anual
+A tabela da tela Anual MUST mostrar uma coluna **Total do ano** com a soma de
+janeiro a dezembro de cada linha, do total de despesas, do total de receitas e
+do resultado. O saldo acumulado MUST NOT ter total do ano.
+
+#### Scenario: Soma da linha
+- **WHEN** uma despesa tem R$ 300,00 em janeiro e R$ 200,00 em março
+- **THEN** o Total do ano dessa despesa é R$ 500,00
+
+#### Scenario: Saldo acumulado
+- **WHEN** o usuário olha a linha do saldo acumulado
+- **THEN** a coluna Total do ano fica vazia

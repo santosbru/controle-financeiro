@@ -119,13 +119,18 @@ existir no mês, MUST ser usado o último dia do mês.
 
 ### Requirement: Geração das despesas do mês
 O sistema MUST gerar as ocorrências das despesas recorrentes ativas de um
-mês quando o mês for aberto pela primeira vez em Finanças PJ ou quando o
-usuário usar o botão "Gerar despesas do mês". A geração MUST NOT criar
-ocorrências repetidas. Cada ocorrência MUST começar como `Pendente`.
+mês quando o usuário abrir o mês corrente ou um anterior em Despesas do mês,
+ou quando usar o botão "Gerar despesas do mês". Meses futuros MUST ser
+gerados somente pelo botão. A geração MUST NOT criar ocorrências repetidas.
+Cada ocorrência MUST começar como `Pendente`.
 
 #### Scenario: Gerar duas vezes
 - **WHEN** o usuário usa "Gerar despesas do mês" duas vezes para abril
 - **THEN** cada despesa recorrente tem uma única ocorrência em abril
+
+#### Scenario: Mês futuro
+- **WHEN** em abril o usuário abre maio em Despesas do mês
+- **THEN** nenhuma despesa recorrente de maio é gerada até ele usar "Gerar despesas do mês"
 
 #### Scenario: Editar recorrência
 - **WHEN** o valor de uma despesa recorrente muda de R$ 100,00 para R$ 120,00 depois que abril foi gerado
@@ -200,7 +205,9 @@ vinculadas, sem lançamento manual duplicado.
 O sistema MUST permitir editar ou excluir receitas, pagamentos de despesas
 e movimentações da PJ enquanto o mês corrente for o mesmo mês da data do
 lançamento, recalculando os saldos. Editar ou excluir uma transferência
-para o pessoal MUST atualizar a receita vinculada na linha Salário.
+para o pessoal MUST atualizar a receita vinculada na linha Salário. O
+recebimento do faturamento, sempre integral, MUST NOT ser editado; ao ser
+excluído, o faturamento MUST voltar a `Aguardando pagamento`.
 
 #### Scenario: Corrigir valor no mesmo mês
 - **WHEN** em 20/04 o usuário corrige de R$ 300,00 para R$ 320,00 um pagamento feito em 18/04
@@ -210,10 +217,15 @@ para o pessoal MUST atualizar a receita vinculada na linha Salário.
 - **WHEN** no mesmo mês o usuário corrige uma transferência para o pessoal de R$ 5.000,00 para R$ 4.500,00
 - **THEN** a linha Salário daquele mês diminui R$ 500,00
 
+#### Scenario: Desfazer o recebimento do faturamento
+- **WHEN** no mesmo mês o usuário exclui o recebimento do faturamento de março
+- **THEN** o valor sai do saldo principal e o faturamento volta a `Aguardando pagamento`
+
 ### Requirement: Correção de meses anteriores por ajuste
 Lançamentos de meses anteriores MUST ficar somente para leitura. A
 correção MUST ser feita por um lançamento de ajuste no mês atual, vinculado
-ao lançamento original, com valor positivo ou negativo.
+ao lançamento original, com valor positivo ou negativo. O recebimento do
+faturamento MUST NOT receber ajuste.
 
 #### Scenario: Erro descoberto no mês seguinte
 - **WHEN** em maio o usuário descobre que um pagamento de abril foi lançado R$ 50,00 a menos
@@ -223,6 +235,10 @@ ao lançamento original, com valor positivo ou negativo.
 #### Scenario: Ajuste de transferência para o pessoal
 - **WHEN** em maio o usuário ajusta em −R$ 200,00 (diferença no valor) uma transferência para o pessoal feita em abril
 - **THEN** a linha Salário de maio diminui R$ 200,00 e a de abril não muda
+
+#### Scenario: Ajuste do recebimento do faturamento
+- **WHEN** em maio o usuário tenta ajustar o recebimento do faturamento confirmado em abril
+- **THEN** o sistema recusa, porque o recebimento é sempre integral
 
 ### Requirement: Extrato geral da PJ
 O sistema MUST mostrar um extrato com todas as entradas e saídas do saldo
@@ -244,3 +260,42 @@ pendentes, despesas pagas e situação do faturamento dos apontamentos.
 #### Scenario: Receitas do mês por caixa
 - **WHEN** o faturamento de março é recebido em 16/04
 - **THEN** o valor aparece em "Receitas do mês" de abril
+
+### Requirement: Correção com caixinha inativa
+O sistema MUST recusar a edição, a exclusão e o ajuste de um lançamento que
+movimenta uma caixinha inativa, sem alterar nenhum saldo. A mensagem MUST
+orientar a reativar a caixinha antes de corrigir.
+
+#### Scenario: Excluir transferência de caixinha inativa
+- **WHEN** a caixinha "Impostos" recebeu R$ 100,00, devolveu R$ 100,00 ao principal e foi inativada, e no mesmo mês o usuário tenta excluir a devolução
+- **THEN** o sistema recusa, orienta a reativar a caixinha e os saldos não mudam
+
+#### Scenario: Editar ou ajustar lançamento de caixinha inativa
+- **WHEN** o usuário tenta editar, no mesmo mês, ou ajustar, em mês posterior, uma transferência de uma caixinha inativa
+- **THEN** o sistema recusa com a mesma orientação e os saldos não mudam
+
+#### Scenario: Corrigir depois de reativar
+- **WHEN** o usuário reativa a caixinha e repete a correção
+- **THEN** a correção é aceita, respeitadas as demais regras
+
+### Requirement: Limite do lançamento de ajuste
+A soma do valor do lançamento original com todos os seus ajustes MUST NOT ficar
+abaixo de zero. Um resultado igual a zero MUST ser aceito, pois anula o
+lançamento. O limite MUST valer ao criar, editar ou excluir um ajuste, e a
+mensagem MUST informar o valor atual do lançamento com os ajustes.
+
+#### Scenario: Ajuste maior que o lançamento
+- **WHEN** em maio o usuário ajusta em −R$ 1.000,00 uma transferência para o pessoal de R$ 300,00 feita em abril
+- **THEN** o sistema recusa, e o saldo principal e a linha Salário não mudam
+
+#### Scenario: Anular o lançamento
+- **WHEN** em maio o usuário ajusta em −R$ 300,00 essa mesma transferência
+- **THEN** o ajuste é aceito, o saldo principal aumenta R$ 300,00 e a linha Salário de maio diminui R$ 300,00
+
+#### Scenario: Ajustes acumulados
+- **WHEN** a transferência de R$ 300,00 já tem um ajuste de −R$ 200,00 e o usuário tenta outro de −R$ 150,00
+- **THEN** o sistema recusa e informa que o valor atual do lançamento é R$ 100,00
+
+#### Scenario: Editar ou excluir um ajuste
+- **WHEN** a edição ou a exclusão de um ajuste deixaria a soma do lançamento abaixo de zero
+- **THEN** o sistema recusa e o ajuste continua como estava

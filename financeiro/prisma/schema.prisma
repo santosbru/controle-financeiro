@@ -50,17 +50,22 @@ model Sessao {
 }
 
 model Configuracao {
-  id                  Int      @id @default(1)
-  valorHora           Decimal? @db.Decimal(12, 2)
-  diaVencimentoPadrao Int      @default(10)
+  id                    Int       @id @default(1)
+  valorHora             Decimal?  @db.Decimal(12, 2)
+  diaVencimentoPadrao   Int       @default(10)
   // Integração LiveOps e portal; as senhas ficam cifradas (src/lib/cripto.ts).
-  emailIntegracao     String?
-  senhaLiveops        String?
-  senhaOrbit          String?
-  liveopsUsuarioId    Int?
-  liveopsRecursoId    Int?
-  updatedAt           DateTime @updatedAt
-  updatedBy           Int?
+  emailIntegracao       String?
+  senhaLiveops          String?
+  senhaOrbit            String?
+  liveopsUsuarioId      Int?
+  liveopsRecursoId      Int?
+  // Sessões cifradas dos sistemas externos (src/modulos/integracao/sessao.ts).
+  sessaoLiveops         String?
+  sessaoLiveopsExpiraEm DateTime?
+  sessaoOrbit           String?
+  sessaoOrbitExpiraEm   DateTime?
+  updatedAt             DateTime  @updatedAt
+  updatedBy             Int?
 }
 
 // ---------------------------------------------------------------------------
@@ -269,6 +274,8 @@ model LinhaPessoal {
   inicioMes     Int?
   fimAno        Int?
   fimMes        Int?
+  // Último ano com os meses do compromisso já gerados.
+  geradoAteAno  Int?
   diaVencimento Int?
   sistema       String?              @unique
   encerradaAno  Int?

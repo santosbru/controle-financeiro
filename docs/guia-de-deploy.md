@@ -1,9 +1,9 @@
-# Guia de deploy — Aplicação financeira PJ e pessoal
+# Guia de deploy — Sancho (financeiro PJ e pessoal)
 
-> **Primeira versão.** Este guia descreve como instalar e manter a
-> aplicação em uma máquina da rede local, com os arquivos, serviços e
-> variáveis reais da change `mvp-financeiro-pj-pessoal`. Itens marcados como
-> **sugestão** não vêm das decisões registradas e podem ser ajustados.
+> Este guia descreve como instalar e manter a aplicação em uma máquina da
+> rede local, com os arquivos, serviços e variáveis de 30/12/2026. Itens
+> marcados como **sugestão** não vêm das decisões registradas e podem ser
+> ajustados.
 
 Público: quem instala, atualiza e faz backup do sistema.
 
@@ -22,8 +22,8 @@ A aplicação roda com **Docker Compose**, em três serviços:
 - Acesso pelos navegadores da rede local em `http://IP-OU-HOSTNAME:PORTA`.
 - **Sem HTTPS e sem proxy reverso nesta versão.** A rede local é
   considerada confiável; por isso o cookie de sessão não usa `Secure`.
-- Sem acesso pela internet. A integração opcional com o LiveOps precisa de
-  **saída** HTTPS (porta 443) a partir do servidor.
+- Sem acesso pela internet. A integração opcional com o LiveOps e o portal
+  Orbit precisa de **saída** HTTPS (porta 443) a partir do servidor.
 - Fuso da aplicação: `America/Sao_Paulo`.
 
 ```
@@ -64,8 +64,11 @@ Navegadores (LAN) ──HTTP──> app :APP_PORT ──> db (rede interna do Co
 Copie a pasta **`financeiro/`** do projeto (é ela que contém a aplicação)
 para a máquina de destino, por exemplo `C:\financeiro` ou
 `/opt/financeiro`. Não copie `node_modules/`, `.next/` nem o `.env` de
-desenvolvimento. Qualquer forma de cópia serve; controle de versão não é
-obrigatório para o deploy.
+desenvolvimento.
+
+Um clone do repositório (`git clone`) também serve; nesse caso, use a pasta
+`financeiro/` dentro dele. Controle de versão não é obrigatório para o
+deploy.
 
 **Todos os comandos deste guia são executados dentro dessa pasta.**
 
@@ -77,6 +80,7 @@ financeiro/
 ├── .env.example
 ├── .env                     # criado por você, nunca compartilhado
 ├── prisma/                  # schema e migrações do banco
+├── public/                  # arquivos estáticos; hoje vazia, mas o build precisa dela
 ├── scripts/
 │   ├── iniciar.sh           # migrações + servidor (dentro do container)
 │   ├── backup.sh            # backup diário e manual, com retenção
@@ -112,9 +116,9 @@ cp .env.example .env
 | `BACKUP_TIME` | `02:00` | Horário do backup diário (HH:MM) |
 | `BACKUP_RETENTION` | `30` | Quantidade de backups mantidos |
 | `COOKIE_SECURE` | `false` | Deixe `false` (acesso por HTTP). Só use `true` se houver HTTPS |
-| `CHAVE_CREDENCIAIS` | *(32 bytes em base64)* | Opcional. Cifra as senhas da integração salvas em Configurações |
-| `LIVEOPS_API_URL` | `https://endereco-da-api` | Opcional. Endereço da API do LiveOps, só `https` |
-| `PORTAL_API_URL` | `https://api.orbitspot.com` | Opcional. Endereço da API do portal Orbit (reservado para a verificação) |
+| `CHAVE_CREDENCIAIS` | *(32 bytes em base64)* | Opcional. Cifra as senhas e as conexões da integração salvas em Configurações |
+| `LIVEOPS_API_URL` | `https://liveops-api-REGIAO.EMPRESA.com` | Opcional. Endereço da API do LiveOps, só `https` e sem barra no final. É o endereço do site com `-api` depois de `liveops` |
+| `PORTAL_API_URL` | `https://api.orbitspot.com` | Opcional. Endereço da API do portal Orbit, só `https` |
 
 Não há chave secreta de sessão: cada sessão usa um token aleatório de 256
 bits, guardado no banco apenas como hash.
@@ -133,8 +137,8 @@ $b = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]:
 openssl rand -hex 32
 ```
 
-**Gerar a chave da integração** (`CHAVE_CREDENCIAIS`), só se for usar o
-LiveOps:
+**Gerar a chave da integração** (`CHAVE_CREDENCIAIS`), só se for usar a
+integração com o LiveOps e o portal Orbit:
 
 ```powershell
 $b = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
@@ -145,8 +149,9 @@ openssl rand -base64 32
 ```
 
 Guarde uma cópia da chave **fora da pasta de backups**: quem tiver o backup
-e a chave consegue ler as senhas. Se a chave for perdida ou trocada, basta
-informar as senhas de novo em Configurações. Depois de editar o `.env`, rode
+e a chave consegue ler as senhas e usar conexões ainda válidas. Se a chave
+for perdida ou trocada, basta informar as senhas de novo em Configurações e
+conectar outra vez. Depois de editar o `.env`, rode
 `docker compose up -d`.
 
 > ⚠️ O `.env` contém senhas. **Nunca** o coloque em controle de versão,
@@ -230,6 +235,10 @@ Com o administrador logado, cadastre o básico antes do uso diário:
       periodicidade, início).
 - [ ] **Usuários** (até quatro no total) e **módulos permitidos** para cada
       um.
+- [ ] **Integração LiveOps e Portal** (opcional; exige as variáveis da seção
+      3.2): em Configurações, salve o e-mail, as senhas e os dois ids do
+      LiveOps e conecte a cada sistema com o código recebido por e-mail. O
+      passo a passo está no manual do usuário, seções 4 e 4.1.
 - [ ] Confirmar que o **primeiro backup** foi gerado na pasta `BACKUP_DIR`
       no dia seguinte (ou rodar um backup manual, seção 6.3).
 
@@ -314,7 +323,16 @@ semana).
 
 Um backup que nunca foi restaurado não garante nada. **Sugestão:** uma vez
 por mês, restaure o backup mais recente em um banco temporário e confira
-se ele abre:
+se ele abre. O banco em uso não é alterado.
+
+Copie o arquivo para dentro do container, trocando `NOME-DO-ARQUIVO` pelo
+backup mais recente de `BACKUP_DIR`:
+
+```powershell
+docker compose cp "D:\backups\financeiro\NOME-DO-ARQUIVO.dump" db:/tmp/restore.dump
+```
+
+Depois crie o banco temporário, restaure, liste as tabelas e apague-o:
 
 ```powershell
 docker compose exec db createdb -U financeiro teste_restore
@@ -339,6 +357,10 @@ docker compose exec db dropdb -U financeiro teste_restore
 1. Faça um **backup manual** (seção 6.3) e anote o nome do arquivo.
 2. Guarde uma cópia da versão atual do código (para rollback).
 3. Substitua o código pela nova versão, mantendo o `.env`.
+   Compare-o com o novo `.env.example` e acrescente as variáveis que faltarem.
+   As da integração com o LiveOps (`CHAVE_CREDENCIAIS`, `LIVEOPS_API_URL` e
+   `PORTAL_API_URL`) são opcionais: sem elas, só a integração fica
+   indisponível.
 4. Gere as imagens e suba:
 
    ```powershell
@@ -427,12 +449,13 @@ gerar a imagem de novo.
   acessam.
 - Senha forte e aleatória em `POSTGRES_PASSWORD`.
 - Senhas dos usuários guardadas com hash (Argon2id), nunca em texto puro.
-- Sessão expira após **8 horas sem uso** e após **7 dias** no máximo; é
-  encerrada ao trocar a senha ou ao desativar a conta.
+- Sessão expira após **8 horas sem uso** e após **7 dias** no máximo. Trocar
+  a própria senha encerra as outras sessões do usuário; redefinir a senha
+  dele ou desativar a conta encerra todas.
 - Senha com no mínimo **8 caracteres**.
-- Senhas do LiveOps e do Orbit cifradas no banco (AES-256-GCM), com a chave
-  só no `.env`. Como o acesso é por HTTP, prefira salvá-las abrindo o sistema
-  no próprio servidor (`http://localhost:PORTA`).
+- Senhas e conexões do LiveOps e do Orbit cifradas no banco (AES-256-GCM),
+  com a chave só no `.env`. Como o acesso é por HTTP, prefira salvá-las
+  abrindo o sistema no próprio servidor (`http://localhost:PORTA`).
 - **5 tentativas de login erradas em 15 minutos** bloqueiam o usuário por
   15 minutos.
 - Cookie de sessão `HttpOnly` e `SameSite=Lax`; sem `Secure` porque o
@@ -451,9 +474,11 @@ gerar a imagem de novo.
 | Depois de trocar a porta, usuários não conseguem abrir o sistema | Endereço antigo nos favoritos, ou firewall ainda liberando só a porta antiga | Confirme a porta com `docker compose ps` (coluna PORTS); avise o novo endereço e atualize a regra de firewall (seção 9.1) |
 | Log do `app` mostra erro de conexão com o banco | `DATABASE_URL` diferente das variáveis `POSTGRES_*`, ou `db` ainda iniciando | Confira usuário, senha e host `db` na `DATABASE_URL`; veja `docker compose logs db`; rode `docker compose restart app` |
 | Log do `app` mostra falha de migração | Migração incompatível com os dados | Não force. Restaure o backup anterior à atualização e volte a versão (seção 8) |
+| Log do `app` ou do `backup` mostra `set: Illegal option -` | Scripts com fim de linha do Windows, por um clone antigo ou por um editor | Salve `scripts/iniciar.sh` e `scripts/backup.sh` com fim de linha LF, rode `docker compose build` e depois `docker compose up -d --force-recreate` |
 | Nenhum arquivo novo em `BACKUP_DIR` | Pasta não montada ou sem permissão | Veja `docker compose logs backup`; confira se `BACKUP_DIR` existe e está compartilhada com o Docker Desktop |
-| "O LiveOps não respondeu" | Servidor sem internet, firewall, ou antivírus que intercepta HTTPS e troca o certificado | Teste o acesso a partir do servidor; se o antivírus inspeciona HTTPS, crie nele uma exceção para o endereço do LiveOps |
-| "A CHAVE_CREDENCIAIS mudou" | Chave do `.env` diferente da usada para salvar as senhas | Volte a chave anterior ou informe as senhas de novo em Configurações |
+| "O LiveOps não respondeu" ou "O portal Orbit não respondeu" | Servidor sem internet, firewall, ou antivírus que intercepta HTTPS e troca o certificado | Teste o acesso a partir do servidor; se o antivírus inspeciona HTTPS, crie nele uma exceção para o endereço do LiveOps e o do portal |
+| "A CHAVE_CREDENCIAIS mudou" | Chave do `.env` diferente da usada para salvar as senhas | Volte a chave anterior ou informe as senhas de novo em Configurações e conecte outra vez |
+| "A conexão com o LiveOps expirou" ou "Conecte ao LiveOps" (ou o mesmo com o portal Orbit) | A conexão venceu ou ainda não foi feita | Em Configurações, clique em **Conectar** no sistema indicado e informe o código recebido por e-mail |
 | Usuário esqueceu a senha | — | O administrador redefine a senha pela gestão de usuários |
 | Administrador único esqueceu a senha | — | Redefina pelo terminal: `docker compose exec app node /app/scripts/redefinir-senha.mjs admin NOVA-SENHA` (troque `admin` pelo login). As sessões desse usuário são encerradas |
 

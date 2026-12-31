@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Ambiente da integração
-A chave de criptografia das senhas e os endereços do LiveOps e do portal MUST vir do `.env`. Os endereços MUST usar HTTPS. Sem essas variáveis, ou sem acesso à internet, a aplicação MUST iniciar e funcionar normalmente, exceto pela integração.
+A chave de criptografia das senhas e sessões e os endereços do LiveOps e do portal MUST vir do `.env`. Os endereços MUST usar HTTPS. Sem essas variáveis, ou sem acesso à internet, a aplicação MUST iniciar e funcionar normalmente, exceto pela integração.
 
 #### Scenario: Integração não configurada
 - **WHEN** a aplicação inicia sem a chave de criptografia
@@ -15,4 +15,4 @@ A chave de criptografia das senhas e os endereços do LiveOps e do portal MUST v
 
 #### Scenario: Chave trocada ou perdida
 - **WHEN** a chave do `.env` é diferente da usada para gravar as senhas
-- **THEN** o sistema pede que as senhas sejam informadas de novo
+- **THEN** o sistema pede que as senhas sejam informadas de novo e que os sistemas sejam conectados outra vez

@@ -1,0 +1,3 @@
+# Estes scripts rodam dentro de containers Linux: o fim de linha precisa ser LF,
+# mesmo em um clone feito no Windows.
+*.sh text eol=lf

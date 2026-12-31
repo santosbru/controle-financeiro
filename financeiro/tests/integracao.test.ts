@@ -5,10 +5,12 @@ import { diaNaoUtil, pascoa } from "@/lib/feriados";
 import { criarApontamento, editarApontamento, fecharMes, mudarStatus } from "@/modulos/apontamentos/servico";
 import { salvarValorHora } from "@/modulos/configuracoes/servico";
 import { obterIntegracao, removerSenha, salvarIntegracao } from "@/modulos/integracao/credenciais";
+import { abrirLiveops, conectar as conectarSistema, confirmarCodigo, validadeDoToken } from "@/modulos/integracao/conexao";
 import { criarLiveops } from "@/modulos/integracao/liveops";
-import { AVISO_NAO_CONFIRMADO, registrarNoLiveops, testarLiveops } from "@/modulos/integracao/registrar";
+import { AVISO_NAO_CONFIRMADO, registrarNoLiveops } from "@/modulos/integracao/registrar";
+import { desconectar } from "@/modulos/integracao/sessao";
 import { emSP, usarBanco } from "./helpers";
-import { criarLiveopsFalso, EMAIL, SENHA } from "./liveops-falso";
+import { CODIGO, criarLiveopsFalso, EMAIL, SENHA } from "./liveops-falso";
 
 const db = usarBanco();
 const ctx = { usuarioId: 1, agora: emSP("2027-03-25T10:00:00") };
@@ -29,6 +31,11 @@ const ap = (dia: number, inicio = "08:00", fim = "12:00", numeroChamado = "12345
   criarApontamento(db, { numeroChamado, data: dataDb(2027, mes, dia), inicio, fim, descricao: 'Ajuste <b> & "teste"' }, ctx);
 const ler = (id: number) => db.apontamento.findUniqueOrThrow({ where: { id } });
 const registrar = (...ids: number[]) => registrarNoLiveops(db, MAR, ids, ctx, falso.buscar);
+const conectar = (agora = ctx.agora) => conectarSistema(db, "liveops", { ...ctx, agora }, falso.buscar);
+const confirmar = (codigo: string, agora = ctx.agora) => confirmarCodigo(db, "liveops", codigo, { ...ctx, agora }, falso.buscar);
+const conexao = async (agora = ctx.agora) => (await obterIntegracao(db, agora)).conexaoLiveops;
+const minutosDepois = (n: number) => new Date(ctx.agora.getTime() + n * 60_000);
+const jwt = (exp: number) => `x.${Buffer.from(JSON.stringify({ exp })).toString("base64url")}.y`;
 const ZERO = { lancados: 0, recusados: 0, naoEnviados: 0, naoConfirmados: 0 };
 
 describe("cifragem", () => {
@@ -69,7 +76,7 @@ describe("credenciais", () => {
     const c = await db.configuracao.findUniqueOrThrow({ where: { id: 1 } });
     expect(JSON.stringify(c)).not.toContain(SENHA);
     const tela = await obterIntegracao(db);
-    expect(tela).toEqual({ email: EMAIL, temSenhaLiveops: true, temSenhaOrbit: true, liveopsUsuarioId: 10, liveopsRecursoId: 20, temChave: true });
+    expect(tela).toEqual({ email: EMAIL, temSenhaLiveops: true, temSenhaOrbit: true, liveopsUsuarioId: 10, liveopsRecursoId: 20, temChave: true, conexaoLiveops: { estado: "desconectado", expiraEm: null }, conexaoOrbit: { estado: "desconectado", expiraEm: null } });
   });
 
   it("senha em branco mantém a atual e cada uma pode ser removida", async () => {
@@ -81,7 +88,7 @@ describe("credenciais", () => {
     expect(depois.senhaOrbit).not.toBe(antes.senhaOrbit);
     await removerSenha(db, "liveops", 1);
     expect(await obterIntegracao(db)).toMatchObject({ temSenhaLiveops: false, temSenhaOrbit: true });
-    await expect(testarLiveops(db, falso.buscar)).rejects.toThrow(/senha do LiveOps/);
+    await expect(conectar()).rejects.toThrow(/senha do LiveOps/);
   });
 
   it("valida e-mail, ids e chave", async () => {
@@ -124,20 +131,20 @@ describe("cliente do LiveOps", () => {
   });
 
   it("não deixa senha nem token na mensagem de recusa", async () => {
-    const c = cliente();
-    await c.entrar();
+    const c = cliente({ token: "token-secreto" });
     falso.estado.interferir = () => ({ status: 400, corpo: { ExceptionMessage: `Inválido ${SENHA} token-secreto` } });
     await expect(c.buscarChamado("12345")).rejects.toThrow("O LiveOps recusou (400): Inválido *** ***");
   });
 
   it("pede o relatório no formato esperado e não segue redirecionamento", async () => {
-    const c = cliente();
-    await c.entrar();
+    const c = cliente({ token: "token-secreto" });
     await c.horasNoDia(dataDb(2027, 3, 31), "12345");
     const { init } = falso.estado.chamadas.at(-1)!;
     expect(JSON.parse(String(init.body))).toEqual({
-      StartDate: "Wed Mar 31 2027",
-      EndDate: "Thu Apr 01 2027",
+      StartDate: "Wed Dec 31 1969",
+      EndDate: "Wed Dec 31 1969",
+      StartDateAloc: "Wed Mar 31 2027",
+      EndDateAloc: "Thu Apr 01 2027",
       ShowZeroEntry: false,
       TechnicalResourceId: 20,
     });
@@ -145,8 +152,197 @@ describe("cliente do LiveOps", () => {
   });
 });
 
+describe("conexão com código", () => {
+  beforeEach(async () => {
+    falso.estado.exigeCodigo = true;
+    await salvarIntegracao(db, DADOS, 1);
+  });
+
+  it("conecta com senha e código, com o conteúdo certo", async () => {
+    expect(await conectar()).toBe("codigo");
+    expect(await conexao()).toEqual({ estado: "pendente", expiraEm: minutosDepois(10) });
+    await confirmar(CODIGO);
+    expect(await conexao()).toEqual({ estado: "ativa", expiraEm: null });
+    const envios = falso.estado.chamadas.map((c) => Object.fromEntries(new URLSearchParams(String(c.init.body))));
+    const comum = { grant_type: "password", username: EMAIL, language: "br", loginType: "2" };
+    expect(envios).toEqual([
+      { ...comum, password: SENHA },
+      { ...comum, password: "", mfa_code: CODIGO, mfa_session: "mfa-secreta-1" },
+    ]);
+  });
+
+  it("conecta direto quando o código não é exigido", async () => {
+    falso.estado.exigeCodigo = false;
+    expect(await conectar()).toBe("conectado");
+    expect((await conexao()).estado).toBe("ativa");
+  });
+
+  it("guarda token e sessão cifrados e não os devolve para a tela", async () => {
+    await conectar();
+    for (const passo of [async () => {}, () => confirmar(CODIGO)]) {
+      await passo();
+      const banco = JSON.stringify(await db.configuracao.findUniqueOrThrow({ where: { id: 1 } }));
+      for (const texto of [banco, JSON.stringify(await obterIntegracao(db, ctx.agora))]) {
+        expect(texto).not.toMatch(/token-secreto|mfa-secreta|123456/);
+      }
+    }
+  });
+
+  it("código incorreto permite tentar de novo, com a sessão nova e o mesmo prazo", async () => {
+    await conectar();
+    await expect(confirmar("000000", minutosDepois(3))).rejects.toMatchObject({ tipo: "codigo" });
+    expect(await conexao()).toEqual({ estado: "pendente", expiraEm: minutosDepois(10) });
+    await confirmar(CODIGO);
+    expect((await conexao()).estado).toBe("ativa");
+  });
+
+  it("pedir outro código substitui o anterior", async () => {
+    await conectar();
+    await conectar(minutosDepois(5));
+    expect((await conexao()).expiraEm).toEqual(minutosDepois(15));
+    await confirmar(CODIGO);
+    expect((await conexao()).estado).toBe("ativa");
+  });
+
+  it("recusa código mal formado, sem conexão iniciada ou fora do prazo, sem chamar o LiveOps", async () => {
+    await expect(confirmar(CODIGO)).rejects.toThrow(/prazo/);
+    await conectar();
+    const chamadas = falso.estado.chamadas.length;
+    for (const c of ["", "12345", "1234567", "12345a"]) await expect(confirmar(c)).rejects.toThrow(/6 dígitos/);
+    await expect(confirmar(CODIGO, minutosDepois(10))).rejects.toThrow(/prazo/);
+    expect((await conexao(minutosDepois(10))).estado).toBe("desconectado");
+    expect(falso.estado.chamadas).toHaveLength(chamadas);
+  });
+
+  it.each([
+    ["ERROR.MFA_SESSION_EXPIRED", "prazo", "desconectado"],
+    ["ERROR.MFA_BLOCKED", "bloqueado", "desconectado"],
+    ["invalid_grant", "login", "desconectado"],
+    ["ERROR.MFA_UNAVAILABLE", "codigo", "pendente"],
+  ])("na confirmação, %s", async (error, tipo, estado) => {
+    await conectar();
+    falso.estado.interferir = () => ({ status: 400, corpo: { error, error_description: "" } });
+    await expect(confirmar(CODIGO)).rejects.toMatchObject({ tipo });
+    expect((await conexao()).estado).toBe(estado);
+  });
+
+  it("fora do ar na confirmação mantém o código pendente", async () => {
+    await conectar();
+    falso.estado.interferir = () => ({ status: 503 });
+    await expect(confirmar(CODIGO)).rejects.toMatchObject({ tipo: "inacessivel" });
+    falso.estado.interferir = null;
+    await confirmar(CODIGO);
+    expect((await conexao()).estado).toBe("ativa");
+  });
+
+  it("usa a duração informada pelo LiveOps, com folga de 5 minutos", async () => {
+    falso.estado.interferir = () => ({ corpo: { access_token: "t", userName: EMAIL, expires_in: 28800 } });
+    await conectar();
+    expect(await conexao()).toEqual({ estado: "ativa", expiraEm: minutosDepois(475) });
+    expect((await conexao(minutosDepois(475))).estado).toBe("expirada");
+  });
+
+  it("mostra o nome do erro do login, mas nenhum outro texto da resposta", async () => {
+    falso.estado.interferir = () => ({ status: 400, corpo: { error: "ERROR.LOGIN.OUTRO", error_description: "detalhe interno" } });
+    await expect(conectar()).rejects.toThrow(/recusou o login \(400, ERROR\.LOGIN\.OUTRO\)/);
+    falso.estado.interferir = () => ({ status: 400, corpo: { error: "texto livre com senha-do-liveops" } });
+    await expect(conectar()).rejects.toThrow(/recusou o login \(400, sem detalhe\)/);
+  });
+
+  it("página de bloqueio não é tratada como senha errada e mantém o código pendente", async () => {
+    falso.estado.interferir = () => ({ status: 403, corpo: "<html>Just a moment...</html>" });
+    await expect(conectar()).rejects.toMatchObject({ tipo: "inacessivel", message: expect.stringMatching(/barrado.*403/) });
+    falso.estado.interferir = null;
+    await conectar();
+    falso.estado.interferir = () => ({ status: 403, corpo: "<html>Just a moment...</html>" });
+    await expect(confirmar(CODIGO)).rejects.toMatchObject({ tipo: "inacessivel" });
+    expect((await conexao()).estado).toBe("pendente");
+  });
+
+  it.each([
+    ["ERROR.LOGIN.BLOCKED", "bloqueado"],
+    ["ERROR.MFA_BLOCKED", "bloqueado"],
+    ["ERROR.MFA_UNAVAILABLE", "inacessivel"],
+    ["ERROR.MFA_REQUIRED", "resposta"],
+    ["invalid_grant", "login"],
+  ])("ao conectar, %s sem sessão não deixa conexão", async (error, tipo) => {
+    falso.estado.interferir = () => ({ status: 400, corpo: { error } });
+    await expect(conectar()).rejects.toMatchObject({ tipo });
+    expect((await conexao()).estado).toBe("desconectado");
+  });
+
+  it("nenhuma mensagem de erro leva senha, código, token ou sessão", async () => {
+    await conectar();
+    const segredos = `${SENHA} ${CODIGO} token-secreto mfa-secreta-1`;
+    for (const error of ["ERROR.MFA_INVALID_CODE", "ERROR.MFA_BLOCKED", "outro"]) {
+      await conectar();
+      falso.estado.interferir = () => ({ status: 400, corpo: { error, error_description: segredos, Message: segredos } });
+      const e = await confirmar(CODIGO).catch((x: Error) => x);
+      expect(String((e as Error).message)).not.toMatch(/senha-do-liveops|123456|token-secreto|mfa-secreta/);
+      falso.estado.interferir = null;
+    }
+  });
+
+  it("lê a validade do token, com folga, e ignora token sem validade", async () => {
+    expect(validadeDoToken("token-secreto")).toBeNull();
+    expect(validadeDoToken(`x.${Buffer.from("{}").toString("base64url")}.y`)).toBeNull();
+    falso.estado.exigeCodigo = false;
+    falso.estado.token = jwt(minutosDepois(60).getTime() / 1000);
+    await conectar();
+    expect(await conexao()).toEqual({ estado: "ativa", expiraEm: minutosDepois(55) });
+    expect((await conexao(minutosDepois(55))).estado).toBe("expirada");
+    await expect(abrirLiveops(db, { ...ctx, agora: minutosDepois(55) }, falso.buscar)).rejects.toThrow(/expirou/);
+  });
+
+  it("trocar e-mail ou senha, remover a senha e desconectar encerram só a sessão certa", async () => {
+    falso.estado.exigeCodigo = false;
+    const semSenhas = { ...DADOS, senhaLiveops: "", senhaOrbit: "" };
+    const orbit = async () => (await db.configuracao.findUniqueOrThrow({ where: { id: 1 } })).sessaoOrbit;
+    const abrirDuas = async () => {
+      await salvarIntegracao(db, DADOS, 1);
+      await conectar();
+      await db.configuracao.update({ where: { id: 1 }, data: { sessaoOrbit: "x" } });
+    };
+    const casos: [() => Promise<unknown>, string, string | null][] = [
+      [() => salvarIntegracao(db, { ...semSenhas, liveopsUsuarioId: "11" }, 1), "ativa", "x"],
+      [() => salvarIntegracao(db, { ...semSenhas, senhaLiveops: "nova" }, 1), "desconectado", "x"],
+      [() => salvarIntegracao(db, { ...semSenhas, senhaOrbit: "nova" }, 1), "ativa", null],
+      [() => salvarIntegracao(db, { ...semSenhas, email: "outra@exemplo.com" }, 1), "desconectado", null],
+      [() => removerSenha(db, "liveops", 1), "desconectado", "x"],
+      [() => desconectar(db, "orbit", 1), "ativa", null],
+      [() => desconectar(db, "liveops", 1), "desconectado", "x"],
+    ];
+    for (const [mudar, liveops, doOrbit] of casos) {
+      await abrirDuas();
+      await mudar();
+      expect([(await conexao()).estado, await orbit()]).toEqual([liveops, doOrbit]);
+    }
+    await expect(desconectar(db, "outro", 1)).rejects.toThrow(/inválido/);
+  });
+
+  it("não grava a sessão se a senha mudou enquanto o LiveOps respondia", async () => {
+    falso.estado.interferir = async () => {
+      falso.estado.interferir = null;
+      await salvarIntegracao(db, { ...DADOS, senhaLiveops: "nova" }, 1);
+    };
+    await expect(conectar()).rejects.toThrow(/foi alterada/);
+    expect((await conexao()).estado).toBe("desconectado");
+  });
+
+  it("chave trocada mostra desconectado e pede as senhas", async () => {
+    await conectar();
+    process.env.CHAVE_CREDENCIAIS = OUTRA_CHAVE;
+    expect((await conexao()).estado).toBe("desconectado");
+    await expect(confirmar(CODIGO)).rejects.toThrow(/Informe as senhas de novo/);
+  });
+});
+
 describe("registrar no LiveOps", () => {
-  beforeEach(() => salvarIntegracao(db, DADOS, 1));
+  beforeEach(async () => {
+    await salvarIntegracao(db, DADOS, 1);
+    await conectar();
+    falso.estado.chamadas.length = 0;
+  });
 
   it("lança só os escolhidos, com o conteúdo certo", async () => {
     const [a, b] = [await ap(10), await ap(11)];
@@ -210,7 +406,7 @@ describe("registrar no LiveOps", () => {
   });
 
   it("não duplica horas que já estão no LiveOps", async () => {
-    falso.estado.entradas.push({ chamado: "12345", dia: "2027-03-10", horas: 4, json: {} });
+    falso.estado.entradas.push({ chamado: "12345", dia: "2027-03-10", criada: "2027-03-20", horas: 4, json: {} });
     const [a, b] = [await ap(10), await ap(11)];
     expect(await registrar(a.id, b.id)).toEqual({ ...ZERO, naoEnviados: 1, lancados: 1 });
     expect(await ler(a.id)).toMatchObject({ status: "PENDENTE", avisoIntegracao: expect.stringMatching(/duplicidade/) });
@@ -259,17 +455,65 @@ describe("registrar no LiveOps", () => {
     expect((await ler(a.id)).status).toBe("LANCADO");
   });
 
-  it("falha de login ou de configuração não muda nada", async () => {
+  it("reutiliza a sessão, sem novo login", async () => {
+    await registrar((await ap(10)).id);
+    await registrar((await ap(11)).id);
+    expect(falso.estado.entradas).toHaveLength(2);
+    expect(falso.estado.chamadas.filter((c) => c.rota === "/v2/auth")).toHaveLength(0);
+  });
+
+  it("sessão expira no meio do lote: mantém o que foi lançado e deixa o resto pendente", async () => {
+    const [a, b, c] = [await ap(10), await ap(11), await ap(12)];
+    let buscas = 0;
+    falso.estado.interferir = (rota) => {
+      if (rota.endsWith("listwithcount") && ++buscas === 2) falso.estado.sessaoExpirada = true;
+    };
+    expect(await registrar(a.id, b.id, c.id)).toEqual({ ...ZERO, lancados: 1, naoEnviados: 2 });
+    expect(buscas).toBe(2);
+    expect((await ler(a.id)).status).toBe("LANCADO");
+    for (const x of [b, c]) {
+      expect(await ler(x.id)).toMatchObject({ status: "PENDENTE", avisoIntegracao: expect.stringMatching(/Conecte de novo/) });
+    }
+    expect((await conexao()).estado).toBe("desconectado");
+  });
+
+  it("sessão recusada no próprio envio volta para Pendente e pode ser lançada depois", async () => {
+    const [a, b] = [await ap(10), await ap(11)];
+    falso.estado.interferir = (rota) => (rota.endsWith("/entry") ? { status: 401 } : undefined);
+    expect(await registrar(a.id, b.id)).toEqual({ ...ZERO, naoEnviados: 2 });
+    expect(falso.estado.chamadas.filter((c) => c.rota.endsWith("/entry"))).toHaveLength(1);
+    expect(await ler(a.id)).toMatchObject({ status: "PENDENTE", motivoErro: null, avisoIntegracao: expect.stringMatching(/Conecte de novo/) });
+    falso.estado.interferir = null;
+    await expect(registrar(a.id)).rejects.toThrow(/Conecte ao LiveOps/);
+    await conectar();
+    expect(await registrar(a.id)).toEqual({ ...ZERO, lancados: 1 });
+  });
+
+  it("sessão expira logo depois do envio: fica sem confirmação, não volta para Pendente", async () => {
+    const [a, b] = [await ap(10), await ap(11)];
+    falso.estado.interferir = (rota) => {
+      if (rota.endsWith("ticketEntryHours") && falso.estado.entradas.length) return { status: 401 };
+    };
+    expect(await registrar(a.id, b.id)).toEqual({ ...ZERO, naoConfirmados: 1, naoEnviados: 1 });
+    expect(await ler(a.id)).toMatchObject({ status: "LANCADO", avisoIntegracao: AVISO_NAO_CONFIRMADO });
+    expect((await ler(b.id)).status).toBe("PENDENTE");
+  });
+
+  it("falta de conexão ou de configuração não muda nada nem inicia login", async () => {
     const a = await ap(10);
     const antes = await ler(a.id);
-    falso.estado.interferir = () => ({ status: 400 });
-    await expect(registrar(a.id)).rejects.toThrow(/recusou o login/);
-    falso.estado.interferir = () => { throw new TypeError("fetch failed"); };
-    await expect(registrar(a.id)).rejects.toThrow(/não respondeu/);
-    await salvarIntegracao(db, { ...DADOS, liveopsRecursoId: "" }, 1);
+    await desconectar(db, "liveops", 1);
+    await expect(registrar(a.id)).rejects.toThrow(/Conecte ao LiveOps/);
+    falso.estado.exigeCodigo = true;
+    await conectar();
+    await expect(registrar(a.id)).rejects.toThrow(/Conecte ao LiveOps/);
+    await confirmar(CODIGO);
+    falso.estado.chamadas.length = 0;
+    await salvarIntegracao(db, { ...DADOS, senhaLiveops: "", senhaOrbit: "", liveopsRecursoId: "" }, 1);
     await expect(registrar(a.id)).rejects.toThrow(/recurso técnico/);
     process.env.CHAVE_CREDENCIAIS = OUTRA_CHAVE;
     await expect(registrar(a.id)).rejects.toThrow(/Informe as senhas de novo/);
+    expect(falso.estado.chamadas).toHaveLength(0);
     expect(await ler(a.id)).toEqual(antes);
   });
 

@@ -1,8 +1,11 @@
 import { FormAcao } from "@/components/form-acao";
 import { Aviso, Button, Card, CardTitle, Input, Label } from "@/components/ui";
 import { getDb } from "@/lib/db";
+import { formatarDataHora } from "@/lib/datas";
 import { obterIntegracao } from "@/modulos/integracao/credenciais";
-import { acaoRemoverSenhaIntegracao, acaoSalvarIntegracao, acaoTestarLiveops } from "../acoes";
+import { acaoRemoverSenhaIntegracao, acaoSalvarIntegracao } from "../acoes";
+import { NOME_SISTEMA } from "@/modulos/integracao/conexao";
+import { Conexao } from "./conexao";
 
 function CampoSenha({ nome, rotulo, salva, dica }: { nome: string; rotulo: string; salva: boolean; dica: string }) {
   return (
@@ -44,7 +47,7 @@ export async function CartaoIntegracao() {
           <Input name="email" type="email" autoComplete="off" defaultValue={c.email ?? ""} />
           <span className="text-xs font-normal text-muted-foreground">O mesmo para o LiveOps e o portal Orbit.</span>
         </Label>
-        <CampoSenha nome="senhaLiveops" rotulo="Senha LiveOps" salva={c.temSenhaLiveops} dica="Usada para registrar os apontamentos." />
+        <CampoSenha nome="senhaLiveops" rotulo="Senha LiveOps" salva={c.temSenhaLiveops} dica="A senha usada em “Entrar com Orbit (Acesso Colaborador)” na tela do LiveOps." />
         <CampoSenha nome="senhaOrbit" rotulo="Senha Orbit" salva={c.temSenhaOrbit} dica="Usada para verificar a aprovação no portal." />
         <div className="grid gap-3 sm:grid-cols-2">
           <Label>
@@ -60,12 +63,16 @@ export async function CartaoIntegracao() {
           Salvar integração
         </Button>
       </FormAcao>
-      <div className="mt-4 grid gap-2 border-t pt-3">
-        <FormAcao action={acaoTestarLiveops}>
-          <Button type="submit" variant="outline" className="justify-self-start">
-            Testar LiveOps
-          </Button>
-        </FormAcao>
+      <div className="mt-4 grid gap-4 border-t pt-3">
+        {([["liveops", c.conexaoLiveops], ["orbit", c.conexaoOrbit]] as const).map(([sistema, { estado, expiraEm }]) => (
+          <Conexao
+            key={sistema}
+            sistema={sistema}
+            nome={NOME_SISTEMA[sistema]}
+            estado={estado}
+            validade={expiraEm && formatarDataHora(expiraEm)}
+          />
+        ))}
         {(c.temSenhaLiveops || c.temSenhaOrbit) && (
           <div className="flex flex-wrap gap-2">
             {c.temSenhaLiveops && <RemoverSenha sistema="liveops" rotulo="LiveOps" />}

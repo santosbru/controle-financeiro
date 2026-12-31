@@ -13,6 +13,7 @@ import {
   mudarStatus,
 } from "@/modulos/apontamentos/servico";
 import { descreverResumo, registrarNoLiveops } from "@/modulos/integracao/registrar";
+import { descreverVerificacao, verificarNoPortal } from "@/modulos/integracao/verificar";
 
 const dados = (fd: FormData) => ({
   numeroChamado: txt(fd, "numeroChamado"),
@@ -45,6 +46,11 @@ export const acaoRegistrarLiveops = acao("admin", async ({ db, ctx }, fd) => {
   const ids = fd.getAll("ids").map(Number);
   return descreverResumo(await registrarNoLiveops(db, { ano: int(fd, "ano"), mes: int(fd, "mes") }, ids, ctx));
 });
+
+/** Só administrador: a consulta usa a conta única configurada. */
+export const acaoVerificarPortal = acao("admin", async ({ db, ctx }, fd) =>
+  descreverVerificacao(await verificarNoPortal(db, { ano: int(fd, "ano"), mes: int(fd, "mes") }, ctx)),
+);
 
 export const acaoFechar = acao("apontamentos", async ({ db, ctx }, fd) => {
   const f = await fecharMes(db, { ano: int(fd, "ano"), mes: int(fd, "mes") }, ctx);

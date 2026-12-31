@@ -94,6 +94,13 @@ export function formatarData(d: Date | null | undefined): string {
   return `${String(dia).padStart(2, "0")}/${String(mes).padStart(2, "0")}/${ano}`;
 }
 
+const dataHoraFmt = new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, dateStyle: "short", timeStyle: "short" });
+
+/** Instante -> "dd/mm/aaaa, hh:mm" no fuso de São Paulo. */
+export function formatarDataHora(instante: Date): string {
+  return dataHoraFmt.format(instante);
+}
+
 export const NOMES_MESES = [
   "janeiro", "fevereiro", "março", "abril", "maio", "junho",
   "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",

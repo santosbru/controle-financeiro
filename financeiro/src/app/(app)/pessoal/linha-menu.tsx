@@ -2,9 +2,9 @@ import Link from "next/link";
 import { FormAcao } from "@/components/form-acao";
 import { Button, Input, Label, Select } from "@/components/ui";
 import { type AnoMes, compararMes, nomeMes, somarMeses } from "@/lib/datas";
-import type { Decimal } from "@/lib/dinheiro";
+import { type Decimal, formatarNumero } from "@/lib/dinheiro";
 import type { GrupoPessoal } from "@/generated/prisma/enums";
-import { acaoEditarLinha, acaoEncerrarLinha, acaoExcluirLinha, acaoMoverLinha } from "./acoes";
+import { acaoEditarCompromisso, acaoEditarLinha, acaoEncerrarLinha, acaoExcluirLinha, acaoMoverLinha } from "./acoes";
 
 export type LinhaComMenu = {
   id: number;
@@ -15,7 +15,8 @@ export type LinhaComMenu = {
   sistema: string | null;
   encerradaAno: number | null;
   encerradaMes: number | null;
-  valorPadrao: Decimal | null;
+  valor: Decimal | null;
+  avulsa: boolean;
 };
 
 /** Meses editáveis visíveis para encerrar a linha (do início da janela até dezembro do ano exibido + 1). */
@@ -26,11 +27,13 @@ function opcoesEncerrar(inicio: AnoMes, ano: number) {
   return r;
 }
 
-function BotaoMover({ id, direcao, descricao }: { id: number; direcao: "cima" | "baixo"; descricao: string }) {
+function BotaoMover({ id, m, direcao, descricao }: { id: number; m: AnoMes; direcao: "cima" | "baixo"; descricao: string }) {
   return (
     <FormAcao action={acaoMoverLinha} inline silencioso>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="direcao" value={direcao} />
+      <input type="hidden" name="ano" value={m.ano} />
+      <input type="hidden" name="mes" value={m.mes} />
       <Button
         size="sm"
         variant="ghost"
@@ -48,13 +51,13 @@ function BotaoMover({ id, direcao, descricao }: { id: number; direcao: "cima" | 
 export function MenuLinha({
   l,
   inicioJanela,
-  ano,
+  m,
   diaVencimentoPadrao,
   urlRecorrentes,
 }: {
   l: LinhaComMenu;
   inicioJanela: AnoMes;
-  ano: number;
+  m: AnoMes;
   diaVencimentoPadrao: number;
   urlRecorrentes: string;
 }) {
@@ -67,8 +70,8 @@ export function MenuLinha({
   }
   return (
     <div className="flex flex-wrap items-start justify-end gap-1">
-      <BotaoMover id={l.id} direcao="cima" descricao={l.descricao} />
-      <BotaoMover id={l.id} direcao="baixo" descricao={l.descricao} />
+      <BotaoMover id={l.id} m={m} direcao="cima" descricao={l.descricao} />
+      <BotaoMover id={l.id} m={m} direcao="baixo" descricao={l.descricao} />
       <details className="text-left">
         <summary className="inline-flex h-8 cursor-pointer list-none items-center rounded-md px-2 text-xs font-medium text-primary hover:bg-muted">
           Editar
@@ -106,9 +109,9 @@ export function MenuLinha({
             <Label className="text-xs">
               Encerrar a partir de
               <Select name="aPartirDe" className="h-8">
-                {opcoesEncerrar(inicioJanela, ano).map((m) => (
-                  <option key={`${m.ano}-${m.mes}`} value={`${m.ano}-${m.mes}`}>
-                    {nomeMes(m)}
+                {opcoesEncerrar(inicioJanela, m.ano).map((o) => (
+                  <option key={`${o.ano}-${o.mes}`} value={`${o.ano}-${o.mes}`}>
+                    {nomeMes(o)}
                   </option>
                 ))}
               </Select>
@@ -123,9 +126,31 @@ export function MenuLinha({
               Excluir linha
             </Button>
           </FormAcao>
-          <Link href={urlRecorrentes} className="text-xs text-primary hover:underline">
-            Recorrência e parcelamento ficam em Recorrentes.
-          </Link>
+          {l.avulsa ? (
+            <FormAcao action={acaoEditarCompromisso}>
+              <input type="hidden" name="id" value={l.id} />
+              <p className="text-xs font-medium">Tornar recorrente ou parcelada</p>
+              <Label className="text-xs">
+                Valor
+                <Input name="valor" defaultValue={l.valor ? formatarNumero(l.valor) : ""} inputMode="decimal" required className="h-8" />
+              </Label>
+              <Label className="text-xs">
+                Início
+                <Input name="inicio" type="month" defaultValue={`${m.ano}-${String(m.mes).padStart(2, "0")}`} required className="h-8" />
+              </Label>
+              <Label className="text-xs">
+                Fim (vazio = sem fim)
+                <Input name="fim" type="month" className="h-8" />
+              </Label>
+              <Button size="sm" variant="outline" type="submit" className="justify-self-start">
+                Salvar compromisso
+              </Button>
+            </FormAcao>
+          ) : (
+            <Link href={urlRecorrentes} className="text-xs text-primary hover:underline">
+              Recorrência e parcelamento ficam em Recorrentes.
+            </Link>
+          )}
         </div>
       </details>
     </div>

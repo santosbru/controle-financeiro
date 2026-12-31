@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { acao, txt } from "@/lib/acao";
 import { getDb } from "@/lib/db";
@@ -15,8 +16,9 @@ import {
   validarSenha,
 } from "@/modulos/auth/servico";
 import { salvarDiaVencimentoPadrao, salvarValorHora } from "@/modulos/configuracoes/servico";
+import { conectar, confirmarCodigo, NOME_SISTEMA } from "@/modulos/integracao/conexao";
 import { removerSenha, salvarIntegracao } from "@/modulos/integracao/credenciais";
-import { testarLiveops } from "@/modulos/integracao/registrar";
+import { desconectar, lerSistema } from "@/modulos/integracao/sessao";
 
 export async function sair() {
   await encerrarSessao(getDb(), await tokenAtual());
@@ -84,7 +86,27 @@ export const acaoRemoverSenhaIntegracao = acao("admin", async ({ db, u }, fd) =>
   return "Senha removida.";
 });
 
-export const acaoTestarLiveops = acao("admin", async ({ db }) => {
-  await testarLiveops(db);
-  return "Conexão com o LiveOps funcionando.";
+export const acaoConexao = acao("admin", async ({ db, u, ctx }, fd) => {
+  const sistema = lerSistema(txt(fd, "sistema"));
+  const nome = NOME_SISTEMA[sistema];
+  try {
+    switch (txt(fd, "operacao")) {
+      case "conectar":
+        return (await conectar(db, sistema, ctx)) === "conectado"
+          ? `Conectado ao ${nome}.`
+          : "Senha aceita. Informe o código enviado para o e-mail da conta.";
+      case "confirmar":
+        await confirmarCodigo(db, sistema, txt(fd, "codigo"), ctx);
+        return `Conectado ao ${nome}.`;
+      case "desconectar":
+        await desconectar(db, sistema, u.id);
+        return `Conexão com o ${nome} encerrada.`;
+      default:
+        return falhar("Operação inválida.");
+    }
+  } catch (e) {
+    // Uma recusa também muda o estado da conexão (ex.: prazo do código esgotado).
+    revalidatePath("/", "layout");
+    throw e;
+  }
 });
