@@ -1,23 +1,38 @@
 import { afterAll, beforeEach } from "vitest";
-import { criarCliente } from "@/lib/db";
+import { clienteDaEmpresa, type Db } from "@/lib/db";
+import { getDbCentral } from "@/lib/db-central";
+import { SCHEMA_TESTE } from "./banco";
 
-/** Cliente do banco de testes, limpo antes de cada teste. */
-export function usarBanco() {
-  const db = criarCliente(process.env.DATABASE_URL);
+/** Limpa as tabelas do schema antes de cada teste e encerra as conexões no fim. */
+function limparSempre(db: Pick<Db, "$queryRawUnsafe" | "$executeRawUnsafe" | "$disconnect">, schema: string) {
   beforeEach(async () => {
     const tabelas = await db.$queryRawUnsafe<{ tablename: string }[]>(
-      `SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`,
+      `SELECT tablename FROM pg_tables WHERE schemaname = $1 AND tablename <> '_prisma_migrations'`,
+      schema,
     );
     if (tabelas.length) {
       await db.$executeRawUnsafe(
-        `TRUNCATE ${tabelas.map((t) => `"${t.tablename}"`).join(", ")} RESTART IDENTITY CASCADE`,
+        `TRUNCATE ${tabelas.map((t) => `"${schema}"."${t.tablename}"`).join(", ")} RESTART IDENTITY CASCADE`,
       );
     }
   });
   afterAll(async () => {
     await db.$disconnect();
   });
+}
+
+/** Cliente de uma empresa no banco de testes, com o schema limpo antes de cada teste. */
+export function usarBanco(schema = SCHEMA_TESTE) {
+  const db = clienteDaEmpresa(schema);
+  limparSempre(db, schema);
   return db;
+}
+
+/** Cliente do cadastro central no banco de testes, limpo antes de cada teste. */
+export function usarCentral() {
+  const central = getDbCentral();
+  limparSempre(central, "public");
+  return central;
 }
 
 /** Instante correspondente a um horário em São Paulo (UTC-3, sem horário de verão). */

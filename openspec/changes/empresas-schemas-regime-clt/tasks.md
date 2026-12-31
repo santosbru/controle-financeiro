@@ -2,11 +2,11 @@
 
 ## 1. Etapa 1: base de schemas
 
-- [ ] 1.1 Validar em teste curto dois schemas no mesmo banco com `schema` do `PrismaPg` e `search_path`; verificar consulta gerada, SQL direto e transação em cada um. Se falhar, parar e revisar o design
-- [ ] 1.2 Criar o schema Prisma central (`Empresa`, `Gestor`, `SessaoGestor`), migração e cliente próprios; verificar que a migração aplica em banco vazio e que o build gera os dois clientes
-- [ ] 1.3 Implementar geração e validação de código e nome de schema; verificar com testes de formato, tamanho, acentos e código repetido
-- [ ] 1.4 Implementar o cliente por empresa com limite de conexões; verificar com teste que reaproveita o cliente e recusa schema fora do formato
-- [ ] 1.5 Adaptar a base de testes para schemas de empresa; verificar que os testes atuais passam sem mudar as regras testadas
+- [x] 1.1 Validar em teste curto dois schemas no mesmo banco com `schema` do `PrismaPg` e `search_path`; verificar consulta gerada, SQL direto e transação em cada um. Se falhar, parar e revisar o design
+- [x] 1.2 Criar o schema Prisma central (`Empresa`, `Gestor`, `SessaoGestor`), migração e cliente próprios; verificar que a migração aplica em banco vazio e que o build gera os dois clientes
+- [x] 1.3 Implementar geração e validação de código e nome de schema; verificar com testes de formato, tamanho, acentos e código repetido
+- [x] 1.4 Implementar o cliente por empresa com limite de conexões; verificar com teste que reaproveita o cliente e recusa schema fora do formato
+- [x] 1.5 Adaptar a base de testes para schemas de empresa; verificar que os testes atuais passam sem mudar as regras testadas
 
 ## 2. Etapa 1: login e sessão por empresa
 

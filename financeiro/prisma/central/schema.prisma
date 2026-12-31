@@ -1,0 +1,51 @@
+// Cadastro central, no schema `public`: empresas e gestores.
+// Os dados de cada empresa ficam no schema dela, com o modelo de `prisma/schema.prisma`.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../../src/generated/central"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum SituacaoEmpresa {
+  CRIANDO
+  ATIVA
+  INATIVA
+}
+
+// `codigo` e `schema` não mudam depois da criação.
+model Empresa {
+  id        Int             @id @default(autoincrement())
+  codigo    String          @unique
+  nome      String
+  schema    String          @unique
+  situacao  SituacaoEmpresa @default(CRIANDO)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+}
+
+model Gestor {
+  id              Int            @id @default(autoincrement())
+  usuario         String         @unique
+  senhaHash       String
+  falhasLogin     Int            @default(0)
+  primeiraFalhaEm DateTime?
+  bloqueadoAte    DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  sessoes         SessaoGestor[]
+}
+
+model SessaoGestor {
+  id          Int      @id @default(autoincrement())
+  tokenHash   String   @unique
+  gestorId    Int
+  criadaEm    DateTime @default(now())
+  ultimoUsoEm DateTime @default(now())
+  gestor      Gestor   @relation(fields: [gestorId], references: [id], onDelete: Cascade)
+
+  @@index([gestorId])
+}

@@ -8,7 +8,7 @@ WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
-RUN npx prisma generate && npm run build
+RUN npm run db:generate && npm run build
 
 # --- Ferramenta de migração (só o Prisma CLI, sem o resto das dependências) ------
 FROM base AS migrador
