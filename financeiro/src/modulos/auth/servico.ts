@@ -68,16 +68,18 @@ export async function criarPrimeiroAdmin(db: Db, dados: { nome: string; usuario:
 
 // --- Login e bloqueio -------------------------------------------------------
 
-const MSG_LOGIN = "Usuário ou senha inválidos.";
+const MSG_LOGIN = "Empresa, usuário ou senha inválidos.";
 export const MSG_BLOQUEIO = "Muitas tentativas com senha errada. Tente novamente em 15 minutos.";
+
+/** Recusa sem dizer o que está errado e em tempo parecido com o de conferir uma senha guardada. */
+export async function recusarLogin(senha: string): Promise<never> {
+  await conferirSenha("$argon2id$v=19$m=19456,t=2,p=1$c2FsdHNhbHRzYWx0$1Q6dcwWmmHXgFl3ccMs0dQ", senha ?? "");
+  throw new ErroNegocio(MSG_LOGIN);
+}
 
 export async function autenticar(db: DbOuTx, usuario: string, senha: string, agora: Date) {
   const u = await db.usuario.findUnique({ where: { usuario: (usuario ?? "").trim() } });
-  if (!u) {
-    // Mantém o tempo de resposta parecido com o de um usuário existente.
-    await conferirSenha("$argon2id$v=19$m=19456,t=2,p=1$c2FsdHNhbHRzYWx0$1Q6dcwWmmHXgFl3ccMs0dQ", senha ?? "");
-    throw new ErroNegocio(MSG_LOGIN);
-  }
+  if (!u) return recusarLogin(senha);
   if (u.bloqueadoAte && u.bloqueadoAte > agora) throw new ErroNegocio(MSG_BLOQUEIO);
 
   const ok = await conferirSenha(u.senhaHash, senha ?? "");

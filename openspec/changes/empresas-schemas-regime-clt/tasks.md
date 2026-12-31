@@ -10,7 +10,7 @@
 
 ## 2. Etapa 1: login e sessão por empresa
 
-- [ ] 2.1 Adaptar autenticação e sessão ao código da empresa e ao novo cookie; verificar com testes de login válido, mensagem única, empresa inativa e cookie adulterado
+- [x] 2.1 Adaptar autenticação e sessão ao código da empresa e ao novo cookie; verificar com testes de login válido, mensagem única, empresa inativa e cookie adulterado
 - [ ] 2.2 Tornar `getDb()` dependente da sessão e ajustar páginas e ações; verificar que não resta acesso sem empresa e que tipos e build passam
 - [ ] 2.3 Atualizar o login com o campo Empresa e o código lembrado, remover `/setup` e mostrar a empresa no cabeçalho; verificar no navegador em desktop e celular
 - [ ] 2.4 Criar testes de isolamento com duas empresas de mesmos ids; verificar leitura, alteração, exclusão, SQL direto e limite de usuários em cada módulo

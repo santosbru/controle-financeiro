@@ -1,17 +1,13 @@
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { clienteDaEmpresa, type Db } from "@/lib/db";
-import { migrarEmpresa, SCHEMA_TESTE } from "./banco";
-import { usarBanco } from "./helpers";
+import { OUTRO_SCHEMA, SCHEMA_TESTE } from "./banco";
+import { usarBanco, usarOutraEmpresa } from "./helpers";
 
 // Duas empresas no mesmo banco, com registros de mesmo id. Cada cliente deve alcançar só o próprio
 // schema, tanto nas consultas geradas (`schema` do PrismaPg) quanto no SQL direto (`search_path`).
 
-const OUTRO_SCHEMA = "id_outra_empresa_000002";
-
-beforeAll(() => migrarEmpresa(OUTRO_SCHEMA));
-
 const a = usarBanco();
-const b = usarBanco(OUTRO_SCHEMA);
+const b = usarOutraEmpresa();
 
 beforeEach(async () => {
   await a.conta.create({ data: { id: 1, tipo: "PRINCIPAL", nome: "Conta A" } });

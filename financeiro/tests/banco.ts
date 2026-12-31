@@ -3,8 +3,9 @@ import { promisify } from "node:util";
 
 const executar = promisify(exec);
 
-/** Schema da empresa usada nos testes. Fica no banco entre as execuções. */
+/** Schemas das empresas usadas nos testes. Ficam no banco entre as execuções. */
 export const SCHEMA_TESTE = "id_empresa_teste_000001";
+export const OUTRO_SCHEMA = "id_outra_empresa_000002";
 
 /** Aplica as migrações pendentes em um schema do banco de testes. O Prisma cria o schema que falta. */
 async function migrar(config: string, schema: string) {

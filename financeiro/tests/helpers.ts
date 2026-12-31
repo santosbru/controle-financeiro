@@ -1,7 +1,7 @@
-import { afterAll, beforeEach } from "vitest";
+import { afterAll, beforeAll, beforeEach } from "vitest";
 import { clienteDaEmpresa, type Db } from "@/lib/db";
 import { getDbCentral } from "@/lib/db-central";
-import { SCHEMA_TESTE } from "./banco";
+import { migrarEmpresa, OUTRO_SCHEMA, SCHEMA_TESTE } from "./banco";
 
 /** Limpa as tabelas do schema antes de cada teste e encerra as conexões no fim. */
 function limparSempre(db: Pick<Db, "$queryRawUnsafe" | "$executeRawUnsafe" | "$disconnect">, schema: string) {
@@ -26,6 +26,12 @@ export function usarBanco(schema = SCHEMA_TESTE) {
   const db = clienteDaEmpresa(schema);
   limparSempre(db, schema);
   return db;
+}
+
+/** Cliente de uma segunda empresa, para os testes de isolamento. */
+export function usarOutraEmpresa() {
+  beforeAll(() => migrarEmpresa(OUTRO_SCHEMA));
+  return usarBanco(OUTRO_SCHEMA);
 }
 
 /** Cliente do cadastro central no banco de testes, limpo antes de cada teste. */

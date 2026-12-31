@@ -3,14 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { acao, txt } from "@/lib/acao";
-import { getDb } from "@/lib/db";
 import { lerValor } from "@/lib/dinheiro";
 import { falhar } from "@/lib/erros";
-import { apagarCookieSessao, tokenAtual } from "@/lib/sessao";
+import { encerrarSessaoAtual, tokenAtual } from "@/lib/sessao";
 import {
   atualizarUsuario,
   criarUsuario,
-  encerrarSessao,
   redefinirSenha,
   trocarSenha,
   validarSenha,
@@ -21,8 +19,7 @@ import { removerSenha, salvarIntegracao } from "@/modulos/integracao/credenciais
 import { desconectar, lerSistema } from "@/modulos/integracao/sessao";
 
 export async function sair() {
-  await encerrarSessao(getDb(), await tokenAtual());
-  await apagarCookieSessao();
+  await encerrarSessaoAtual();
   redirect("/login");
 }
 
