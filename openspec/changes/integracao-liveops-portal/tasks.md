@@ -6,7 +6,7 @@
 - [x] 1.2 Implementar a cifragem AES-256-GCM com `CHAVE_CREDENCIAIS`; verificar com testes de ida e volta, chave errada, chave ausente e texto adulterado
 - [x] 1.3 Implementar salvar, manter e remover credenciais e ids no serviço de configurações; verificar com testes dos cenários da spec `configuracoes`, inclusive que a leitura para a tela não contém a senha
 - [x] 1.4 Criar o cartão "Integração LiveOps e Portal" em Configurações, com formulário próprio; verificar no navegador salvar, reabrir ("senha salva") e remover, e que o HTML não traz as senhas
-- [ ] 1.5 Adicionar as variáveis em `.env.example` e `docker-compose.yml` e atualizar `docs/guia-de-deploy.md` (gerar a chave, guardá-la fora do backup, saída HTTPS) e `arquitetura.md`; verificar que o app inicia sem as variáveis e que `docker compose config` as repassa
+- [x] 1.5 Adicionar as variáveis em `.env.example` e `docker-compose.yml` e atualizar `docs/guia-de-deploy.md` (gerar a chave, guardá-la fora do backup, saída HTTPS) e `arquitetura.md`; verificar que o app inicia sem as variáveis e que `docker compose config` as repassa
 
 ## 2. Etapa 1: Registrar no LiveOps
 
