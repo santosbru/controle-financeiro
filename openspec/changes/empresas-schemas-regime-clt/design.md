@@ -64,6 +64,8 @@ A conversão não é automática porque precisa de nome e código escolhidos e d
 ### 7. Gestor separado
 Tela em `/gestao`, com tabela, cookie e verificação de acesso próprios. Os utilitários de hash, bloqueio e expiração são reaproveitados.
 
+A lista mostra o login do administrador, lido do schema de cada empresa, para o gestor saber com qual usuário ela entra. O nome dele e os demais usuários não aparecem.
+
 O gestor não redefine senha de administrador pela tela, porque isso daria acesso aos dados da empresa. A redefinição continua no comando do servidor, que passa a exigir a empresa. O comando lê senhas pelo terminal, sem argumento visível no histórico.
 
 ### 8. Uma tabela de vigências para regime e salário

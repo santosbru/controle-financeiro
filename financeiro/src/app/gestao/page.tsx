@@ -40,6 +40,12 @@ function CartaoDaEmpresa({ e }: { e: Empresa }) {
       <dl className="mb-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
         <dt className="text-muted-foreground">Código</dt>
         <dd className="break-all">{e.codigo}</dd>
+        {e.administrador && (
+          <>
+            <dt className="text-muted-foreground">Administrador (login)</dt>
+            <dd className="break-all">{e.administrador}</dd>
+          </>
+        )}
         <dt className="text-muted-foreground">Schema</dt>
         <dd className="break-all">{e.schema}</dd>
         {e.regime && (

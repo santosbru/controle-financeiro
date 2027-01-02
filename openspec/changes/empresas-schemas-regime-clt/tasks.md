@@ -31,6 +31,7 @@
 - [x] 4.2 Criar o login e a lista em `/gestao`, sem dados financeiros; verificar no navegador e com teste do acesso sem sessão de gestor
 - [x] 4.3 Criar as telas de criar, renomear, desativar, reativar e descartar empresa incompleta; verificar com testes dos cenários de `gestao-empresas` e uma criação completa no navegador
 - [x] 4.4 Documentar a gestão no manual e no guia de deploy, incluindo a troca da senha inicial; verificar que o passo a passo confere com as telas
+- [x] 4.5 Mostrar o login do administrador de cada empresa na lista de `/gestao`; verificar no navegador em desktop e celular e com teste de que os demais usuários não aparecem
 
 ## 5. Etapa 3: regime PJ ou CLT
 

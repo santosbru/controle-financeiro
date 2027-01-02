@@ -633,8 +633,9 @@ gerar a imagem de novo.
 - Cada empresa só acessa o próprio schema, definido pela sessão no servidor.
   Essa separação é feita pela aplicação: **quem administra o servidor consegue
   ler os dados de todas as empresas**, inclusive nos backups.
-- O **gestor** tem login e sessão próprios e vê só o cadastro das empresas. Ele
-  não é criado por página web nem redefine senhas de usuários.
+- O **gestor** tem login e sessão próprios e vê só o cadastro das empresas e o
+  login do administrador de cada uma. Ele não é criado por página web nem
+  redefine senhas de usuários.
 - Senhas dos usuários guardadas com hash (Argon2id), nunca em texto puro.
 - Sessão expira após **8 horas sem uso** e após **7 dias** no máximo. Trocar
   a própria senha encerra as outras sessões do usuário; redefinir a senha

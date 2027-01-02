@@ -85,8 +85,12 @@ O sistema MUST criar gestores somente por comando executado no servidor e MUST N
 - **THEN** o gestor consegue entrar na gestão
 
 ### Requirement: Lista de empresas sem dados financeiros
-A gestão MUST listar nome, código, schema, regime atual, situação e data de criação de cada empresa. A gestão MUST NOT mostrar valores, salários, apontamentos ou outros dados financeiros.
+A gestão MUST listar nome, código, login do administrador, schema, regime atual, situação e data de criação de cada empresa. A gestão MUST NOT mostrar valores, salários, apontamentos ou outros dados financeiros, nem os demais usuários da empresa.
 
 #### Scenario: Consultar a lista
 - **WHEN** o gestor abre a lista de empresas
 - **THEN** vê o regime CLT da empresa Fulano, sem ver o salário
+
+#### Scenario: Login do administrador
+- **WHEN** a empresa Fulano tem o administrador `fulano` e o usuário `maria`
+- **THEN** a lista mostra `fulano` como administrador e não mostra `maria`

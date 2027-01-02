@@ -80,16 +80,18 @@ describe("acesso à gestão", () => {
 });
 
 describe("lista de empresas", () => {
-  it("mostra só o cadastro e o regime atual, sem usuários, valores ou apontamentos", async () => {
+  it("mostra só o cadastro, o login do administrador e o regime atual, sem outros usuários, valores ou apontamentos", async () => {
     await cicloCompleto(a);
+    await a.usuario.create({ data: { nome: "Maria Lima", usuario: "mlima", senhaHash: "x" } });
+    await b.usuario.updateMany({ data: { nome: "Beatriz Souza", usuario: "bsouza" } });
     await b.vigenciaRegime.create({ data: { ano: 2020, mes: 1, regime: "CLT", salario: "4321.50" } });
     await central.empresa.update({ where: { id: 1 }, data: { createdAt: new Date("2027-01-02T01:30:00Z") } });
     const lista = await tela();
-    expect(lista).toContain(`Santos BNR Ativa Código santos-bnr Schema ${SCHEMA_TESTE} Regime atual PJ Criada em 01/01/2027, 22:30`);
-    expect(lista).toContain(`Outra Ativa Código outra Schema ${OUTRO_SCHEMA} Regime atual CLT Criada em`);
+    expect(lista).toContain(`Santos BNR Ativa Código santos-bnr Administrador (login) admin Schema ${SCHEMA_TESTE} Regime atual PJ Criada em 01/01/2027, 22:30`);
+    expect(lista).toContain(`Outra Ativa Código outra Administrador (login) bsouza Schema ${OUTRO_SCHEMA} Regime atual CLT Criada em`);
     expect(lista).not.toMatch(/4\.?321/);
     expect(lista).not.toMatch(/R\$|\d,\d\d\b|\d+ h/);
-    expect(lista).not.toContain("admin ");
+    expect(lista).not.toMatch(/maria|mlima|beatriz/i);
   });
 });
 
@@ -98,7 +100,7 @@ describe("criar empresa pela gestão", () => {
 
   it("o administrador entra com o código e encontra a empresa vazia", async () => {
     expect(await enviar("acaoCriarEmpresa", dados)).toMatchObject({ ok: expect.stringMatching(/Código para entrar: gestao-nova\. .*trocar a senha/) });
-    expect(await tela()).toMatch(/Fulano ME Ativa Código gestao-nova Schema id_gestao_nova_\d{6} /);
+    expect(await tela()).toMatch(/Fulano ME Ativa Código gestao-nova Administrador \(login\) fulano Schema id_gestao_nova_\d{6} /);
 
     expect(await entrar("gestao-nova", "fulano")).toBe("entrou");
     const sessao = await getSessao();
@@ -110,7 +112,7 @@ describe("criar empresa pela gestão", () => {
 
   it("uma empresa CLT abre sem Finanças PJ e pede o salário ao administrador", async () => {
     expect(await enviar("acaoCriarEmpresa", { ...dados, regime: "CLT" })).toMatchObject({ ok: expect.any(String) });
-    expect(await tela()).toMatch(/Fulano ME Ativa Código gestao-nova Schema id_gestao_nova_\d{6} Regime atual CLT /);
+    expect(await tela()).toMatch(/Fulano ME Ativa Código gestao-nova Administrador \(login\) fulano Schema id_gestao_nova_\d{6} Regime atual CLT /);
     expect(await entrar("gestao-nova", "fulano")).toBe("entrou");
     const inicio = await texto(await abrir("src/app/(app)/page.tsx"));
     expect(inicio).toMatch(/salário ainda não foi informado.*Apontamentos.*Finanças pessoais/);
@@ -173,7 +175,7 @@ describe("alterar empresa pela gestão", () => {
     const schema = `${PREFIXO}parada_000001`;
     await central.empresa.create({ data: { codigo: "gestao-parada", nome: "Parada", schema } });
     await central.$executeRawUnsafe(`CREATE SCHEMA "${schema}"; CREATE TABLE "${schema}"."Usuario" (id INT)`);
-    expect(await tela()).toMatch(/Parada Incompleta .*Descarte a empresa/);
+    expect(await tela()).toMatch(/Parada Incompleta Código gestao-parada Schema \S+ Criada em .*Descarte a empresa/);
     expect(await entrar("gestao-parada")).toBe(RECUSA);
     for (const acao of ["acaoDesativarEmpresa", "acaoReativarEmpresa"] as const) {
       expect(await enviar(acao, { id: 3 })).toMatchObject({ erro: expect.stringMatching(/só pode ser descartada/) });

@@ -123,16 +123,18 @@ Regras de permissão:
 
 O **gestor** cadastra as empresas e controla quais podem ser usadas. Ele tem um
 login próprio, separado dos usuários das empresas, e **não vê** valores,
-salários, apontamentos nem usuários delas. Esse login é criado por quem
-administra o servidor (guia de deploy, seção 5).
+salários nem apontamentos delas. Dos usuários, vê só o login do administrador.
+O login do gestor é criado por quem administra o servidor (guia de deploy,
+seção 5).
 
 1. Abra o endereço do sistema com `/gestao` no final, como
    `http://servidor:porta/gestao`.
 2. Informe o usuário e a senha de gestor. O tempo de sessão e o bloqueio por
    senha errada são os mesmos da seção 2.2.
 
-A tela **Empresas** mostra um cartão para cada uma, com nome, código, schema
-(o lugar dela no banco), situação, regime atual e data de criação.
+A tela **Empresas** mostra um cartão para cada uma, com nome, situação, código,
+login do administrador, schema (o lugar dela no banco), regime atual e data de
+criação. Para entrar, o administrador usa o código e o login do cartão.
 
 **Criar uma empresa:**
 

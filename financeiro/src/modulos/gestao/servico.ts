@@ -1,26 +1,31 @@
-// Empresas vistas pelo gestor: só o cadastro e o regime atual, sem valores, apontamentos ou outros dados delas.
+// Empresas vistas pelo gestor: só o cadastro, o login do administrador e o regime atual, sem outros dados delas.
 import { hoje, mesDe } from "@/lib/datas";
 import type { DbCentral } from "@/lib/db-central";
 import { falhar } from "@/lib/erros";
-import { type Regime, schemaValido, validarNomeDaEmpresa } from "@/modulos/empresas/regras";
+import { schemaValido, validarNomeDaEmpresa } from "@/modulos/empresas/regras";
 import { type Vigencia, vigenciaDoMes } from "@/modulos/regime/vigencias";
 
-/** Regime do mês corrente, lido do schema da empresa sem trazer o salário. */
-async function regimeDaEmpresa(central: DbCentral, schema: string, agora: Date): Promise<Regime> {
+/** Login do administrador e regime do mês corrente, lidos do schema da empresa sem trazer o salário. */
+async function dadosDaEmpresa(central: DbCentral, schema: string, agora: Date) {
   if (!schemaValido(schema)) throw new Error("Nome de schema de empresa inválido");
-  const vigencias = await central.$queryRawUnsafe<Vigencia[]>(
-    `SELECT ano, mes, regime::text, NULL AS salario FROM "${schema}"."VigenciaRegime" ORDER BY ano, mes`,
-  );
-  return vigenciaDoMes(vigencias, mesDe(hoje(agora))).regime;
+  const [[{ administrador }], vigencias] = await Promise.all([
+    central.$queryRawUnsafe<{ administrador: string | null }[]>(
+      `SELECT string_agg(usuario, ', ' ORDER BY id) AS administrador FROM "${schema}"."Usuario" WHERE admin`,
+    ),
+    central.$queryRawUnsafe<Vigencia[]>(
+      `SELECT ano, mes, regime::text, NULL AS salario FROM "${schema}"."VigenciaRegime" ORDER BY ano, mes`,
+    ),
+  ]);
+  return { administrador, regime: vigenciaDoMes(vigencias, mesDe(hoje(agora))).regime };
 }
 
-/** Empresas com o regime atual. A incompleta pode não ter as tabelas e fica sem regime. */
+/** Empresas com o administrador e o regime atual. A incompleta pode não ter as tabelas e fica sem os dois. */
 export async function listarEmpresas(central: DbCentral, agora: Date) {
   const empresas = await central.empresa.findMany({ orderBy: [{ nome: "asc" }, { id: "asc" }] });
   return Promise.all(
     empresas.map(async (e) => ({
       ...e,
-      regime: e.situacao === "CRIANDO" ? null : await regimeDaEmpresa(central, e.schema, agora),
+      ...(e.situacao === "CRIANDO" ? { administrador: null, regime: null } : await dadosDaEmpresa(central, e.schema, agora)),
     })),
   );
 }

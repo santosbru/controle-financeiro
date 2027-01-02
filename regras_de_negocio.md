@@ -50,8 +50,9 @@ dados totalmente separados.
 - Quem usa a mesma empresa vê os mesmos dados, conforme os módulos liberados.
 - O **gestor** cadastra as empresas, com um login próprio, e não vê os dados
   delas. Ele escolhe o regime inicial, muda o nome, desativa e reativa. Na lista,
-  vê o regime atual, mas não o salário. Desativar bloqueia o acesso na hora e não
-  apaga nada; uma empresa que já ficou disponível não pode ser excluída.
+  vê o login do administrador e o regime atual, mas não o salário nem os demais
+  usuários. Desativar bloqueia o acesso na hora e não apaga nada; uma empresa que
+  já ficou disponível não pode ser excluída.
 
 ## 2. Módulos
 

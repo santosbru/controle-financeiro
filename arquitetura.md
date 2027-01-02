@@ -104,7 +104,9 @@ atende várias empresas, cada uma com os próprios usuários e dados (seção 4.
 - **Gestão:** o gestor cria, renomeia, desativa e reativa empresas em `/gestao`,
   com login, sessão e cookie separados, guardados no cadastro central. A sessão
   dele não abre os módulos, a de uma empresa não abre a gestão, e a lista traz o
-  regime atual, mas não o salário nem outros dados financeiros. Gestores só são criados por comando no servidor.
+  login do administrador e o regime atual, mas não o salário, outros dados
+  financeiros nem os demais usuários. Gestores só são criados por comando no
+  servidor.
 - **Desativação:** vale na requisição seguinte e não apaga nada. Uma empresa que
   já ficou disponível não pode ser excluída pelo sistema.
 - **Limite conhecido:** a separação é feita pela aplicação, com um único usuário
